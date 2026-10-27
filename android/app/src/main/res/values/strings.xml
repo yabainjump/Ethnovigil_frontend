@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EthnoVigil</string>
+    <string name="title_activity_main">EthnoVigil</string>
+    <string name="package_name">cm.ethnovigil.app</string>
+    <string name="custom_url_scheme">cm.ethnovigil.app</string>
+</resources>

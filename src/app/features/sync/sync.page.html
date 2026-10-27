@@ -1,0 +1,37 @@
+<ion-header><ion-toolbar><ion-title>Synchronisation</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell sync-page">
+  <section class="status-card" [class.warning]="sync.state()==='failed'||sync.state()==='conflict'">
+    <span class="status-icon"><ion-icon [name]="sync.state()==='synced'?'cloud-done-outline':sync.state()==='offline'?'cloud-offline-outline':'refresh-outline'" /></span>
+    <div><p class="eyebrow">État des données</p><h1>{{statusLabel()}}</h1><p>La collecte locale reste disponible pendant toutes les opérations.</p></div>
+    @if(sync.state()==='syncing'||sync.state()==='checking'){<ion-spinner name="crescent" />}
+  </section>
+
+  <section class="summary-grid" aria-label="Résumé de synchronisation">
+    <article><strong>{{sync.summary().pending}}</strong><span>En attente</span></article>
+    <article><strong>{{sync.summary().failed}}</strong><span>À réessayer</span></article>
+    <article [class.alert]="sync.summary().conflicts"><strong>{{sync.summary().conflicts}}</strong><span>Conflits</span></article>
+  </section>
+
+  @if(sync.lastError()){<p class="message error"><ion-icon name="warning-outline" />{{sync.lastError()}}</p>}
+  @if(auth.error()){<p class="message error"><ion-icon name="warning-outline" />{{auth.error()}}</p>}
+
+  <section class="panel"><h2>Serveur</h2><p>L’adresse peut être adaptée au réseau local de test. Aucun mot de passe n’y est enregistré.</p>
+    <form [formGroup]="apiForm" (ngSubmit)="saveApiUrl()"><ion-input label="URL de l’API" labelPlacement="stacked" fill="outline" formControlName="apiUrl" placeholder="https://192.168.1.20:3443/api" />
+      <ion-button type="submit" fill="outline" expand="block">Enregistrer l’adresse</ion-button></form>
+  </section>
+
+  @if(auth.user(); as user){
+    <section class="panel"><h2>Session</h2><p><strong>{{user.displayName}}</strong><br>{{user.email}}</p>
+      <ion-button expand="block" (click)="synchronize()" [disabled]="sync.state()==='syncing'||sync.state()==='checking'"><ion-icon slot="start" name="refresh-outline" />Synchroniser maintenant</ion-button>
+      <ion-button expand="block" fill="clear" color="medium" (click)="logout()">Fermer la session</ion-button>
+    </section>
+  } @else {
+    <section class="panel"><h2>Connexion</h2><p>Le jeton de session reste uniquement en mémoire. Les anciennes données locales ne sont pas envoyées automatiquement.</p>
+      <form [formGroup]="loginForm" (ngSubmit)="login()">
+        <ion-input type="email" autocomplete="email" label="Adresse e-mail" labelPlacement="stacked" fill="outline" formControlName="email" />
+        <ion-input type="password" autocomplete="current-password" label="Mot de passe" labelPlacement="stacked" fill="outline" formControlName="password" />
+        <ion-button type="submit" expand="block" [disabled]="loginForm.invalid||auth.authenticating()">@if(auth.authenticating()){<ion-spinner name="crescent" />}@else{Se connecter}</ion-button>
+      </form>
+    </section>
+  }
+</main></ion-content>

@@ -1,0 +1,36 @@
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
+
+* { box-sizing: border-box; }
+html, body { background: var(--ion-background-color); }
+body { margin: 0; color: var(--ion-text-color); font-size: 14px; line-height: 1.42; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { font-size: 24px; font-weight: 800; line-height: 32px; letter-spacing: -0.02em; }
+h2 { font-size: 18px; font-weight: 700; line-height: 26px; letter-spacing: -0.01em; }
+h3 { font-size: 16px; font-weight: 600; line-height: 22px; }
+button, a, ion-button, ion-tab-button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 3px solid rgba(31, 122, 140, 0.45); outline-offset: 2px; }
+.page-shell { width: min(100% - 32px, 920px); margin: 0 auto; padding: 24px 0 32px; }
+.eyebrow { margin: 0; color: var(--ion-color-primary); font-size: 11px; font-weight: 700; line-height: 14px; letter-spacing: 0.05em; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.section-heading h2 { margin: 0; }
+.section-heading a { display: flex; align-items: center; gap: 4px; color: var(--ion-color-primary-shade); font-size: 13px; font-weight: 700; text-decoration: none; }
+.loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 150px; color: var(--ion-color-medium); }
+.data-error { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 13px 16px; border: 1px solid var(--ion-color-warning-border); border-radius: 13px; background: var(--ion-color-warning-surface); color: #6f4710; }
+.data-error ion-icon { flex: 0 0 auto; font-size: 22px; }
+.data-error span { display: flex; flex-direction: column; }
+.data-error small { margin-top: 2px; }
+.empty-card { display: flex; align-items: center; flex-direction: column; padding: 30px 20px; border: 1px dashed var(--ion-border-active); border-radius: var(--app-card-radius); background: #fff; text-align: center; }
+.empty-card h1, .empty-card h2, .empty-card h3 { margin: 10px 0 5px; }
+.empty-card p { max-width: 440px; margin: 0; color: var(--ion-color-medium); }
+.empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--ion-color-sage); color: var(--ion-color-forest); font-size: 24px; }
+@media (min-width: 768px) { .page-shell { padding-top: 32px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }

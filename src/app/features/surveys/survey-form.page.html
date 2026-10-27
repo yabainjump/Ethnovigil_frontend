@@ -1,0 +1,14 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/surveys" text="" /></ion-buttons><ion-title>{{ existing ? 'Modifier l’enquête' : 'Nouvelle enquête' }}</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="form-shell">
+@if (loading()) { <div class="loading"><ion-spinner /> Chargement…</div> }
+@else if (loadError()) { <section class="error-card"><h1>Enquête introuvable</h1><p>La fiche demandée n’est pas accessible.</p><ion-button routerLink="/surveys">Retour</ion-button></section> }
+@else { <div class="form-heading"><p class="eyebrow">REGISTRE DE TERRAIN</p><h1>{{ existing ? existing.code : 'Créer une enquête' }}</h1><p>Les champs marqués d’un astérisque sont obligatoires. La fiche reste disponible hors ligne.</p></div>
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+<div class="field"><label for="title">Intitulé *</label><ion-input id="title" formControlName="title" fill="outline" maxlength="160" />@if(form.controls.title.touched && form.controls.title.invalid){<small class="field-error">Un intitulé est requis.</small>}</div>
+<div class="field"><label for="investigator">Enquêteur *</label><ion-input id="investigator" formControlName="investigatorName" fill="outline" maxlength="120" />@if(form.controls.investigatorName.touched && form.controls.investigatorName.invalid){<small class="field-error">Le nom de l’enquêteur est requis.</small>}</div>
+<div class="field"><label for="region">Région</label><ion-input id="region" formControlName="region" fill="outline" /></div><div class="field"><label for="department">Département</label><ion-input id="department" formControlName="department" fill="outline" /></div>
+<div class="field"><label for="subdivision">Arrondissement</label><ion-input id="subdivision" formControlName="subdivision" fill="outline" /></div><div class="field"><label for="locality">Localité *</label><ion-input id="locality" formControlName="locality" fill="outline" />@if(form.controls.locality.touched && form.controls.locality.invalid){<small class="field-error">La localité est requise.</small>}</div>
+<div class="field"><label for="objective">Objectif</label><ion-textarea id="objective" formControlName="objective" fill="outline" [autoGrow]="true" /></div><div class="field"><label for="notes">Notes générales</label><ion-textarea id="notes" formControlName="generalNotes" fill="outline" [autoGrow]="true" rows="5" /></div>
+<ion-button type="submit" expand="block" [disabled]="saving()">@if(saving()){<ion-spinner />}@else{Enregistrer}</ion-button>
+</form> }
+</main></ion-content>

@@ -1,0 +1,13 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>
+      <span class="brand-mark" aria-hidden="true">E</span>
+      <span class="title-text">{{ title() }}</span>
+      <ion-badge>CM</ion-badge>
+    </ion-title>
+    <div slot="end" class="connection" [class.offline]="!connectivity.online()" role="status">
+      <ion-icon [name]="connectivity.online() ? 'radio-outline' : 'cloud-offline-outline'" aria-hidden="true" />
+      <span>{{ connectivity.online() ? 'En ligne' : 'Hors ligne' }}</span>
+    </div>
+  </ion-toolbar>
+</ion-header>

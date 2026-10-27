@@ -1,0 +1,17 @@
+ion-toolbar {
+  --background: #fff;
+  --border-color: var(--app-border);
+  --min-height: 64px;
+  --padding-start: 16px;
+  --padding-end: 16px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+ion-title { padding: 0; }
+ion-title::part(native) { display: flex; align-items: center; gap: 8px; }
+.brand-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ion-color-forest); color: #fff; font-weight: 800; }
+.title-text { color: var(--ion-color-forest); font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+ion-badge { --background: var(--ion-color-sage); --color: var(--ion-color-forest); padding: 5px 7px; font-size: 10px; }
+.connection { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px; border-radius: 9999px; background: var(--ion-color-mint-light); color: var(--ion-color-primary-shade); font-size: 12px; font-weight: 700; }
+.connection.offline { background: #eef1ef; color: var(--ion-color-medium); }
+@media (max-width: 360px) { .connection span { display: none; } .connection { padding: 0 8px; } }
