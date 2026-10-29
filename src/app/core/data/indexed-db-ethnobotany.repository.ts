@@ -212,6 +212,11 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(0, limit);
   }
 
+  async retryFailedSyncOperations(ownerId: string, now: string): Promise<void> {
+    const operations = (await this.getAll<SyncOperation>(STORES.syncOutbox)).filter((item) => item.ownerId === ownerId && item.state === 'failed');
+    for (const item of operations) await this.writeSingle(STORES.syncOutbox, { ...item, nextAttemptAt: now, updatedAt: now }, 'put');
+  }
+
   async markSyncOperationsSyncing(ids: string[]): Promise<void> {
     const database = await this.openDatabase(); const operations = await Promise.all(ids.map((id) => this.getByKey<SyncOperation>(STORES.syncOutbox, id)));
     await this.runTransaction(database, [STORES.syncOutbox], (transaction) => { for (const item of operations) if (item && ['pending', 'failed'].includes(item.state)) transaction.objectStore(STORES.syncOutbox).put({ ...item, state: 'syncing', updatedAt: new Date().toISOString() }); });

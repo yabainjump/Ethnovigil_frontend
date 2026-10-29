@@ -18,6 +18,6 @@ export class SyncPage {
   constructor() { addIcons({ cloudDoneOutline, cloudOfflineOutline, refreshOutline, warningOutline }); }
   async login(): Promise<void> { if (this.loginForm.invalid) return; const { email, password } = this.loginForm.getRawValue(); try { await this.auth.login(email, password); this.loginForm.controls.password.reset(); await this.sync.syncNow(); } catch { /* Message exposé par le service. */ } }
   async logout(): Promise<void> { await this.auth.logout(); await this.sync.refreshSummary(); }
-  async synchronize(): Promise<void> { await this.sync.syncNow(); }
+  async synchronize(): Promise<void> { await this.sync.retryNow(); }
   saveApiUrl(): void { if (this.apiForm.invalid) return; try { this.config.setApiUrl(this.apiForm.controls.apiUrl.value); } catch { this.apiForm.controls.apiUrl.setErrors({ invalidUrl: true }); } }
 }

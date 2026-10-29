@@ -172,6 +172,10 @@ export class SqliteEthnobotanyRepository implements EthnobotanyRepository, OnDes
     return (result.values ?? []).map((row) => mapSyncOperation(row as Row));
   }
 
+  async retryFailedSyncOperations(ownerId: string, now: string): Promise<void> {
+    await (await this.database()).run(`UPDATE sync_outbox SET next_attempt_at = ?, updated_at = ? WHERE owner_id = ? AND state = 'failed'`, [now, now, ownerId]);
+  }
+
   async markSyncOperationsSyncing(ids: string[]): Promise<void> {
     const database = await this.database(); const now = new Date().toISOString();
     for (const id of ids) await database.run(`UPDATE sync_outbox SET state = 'syncing', updated_at = ? WHERE id = ? AND state IN ('pending','failed')`, [now, id]);

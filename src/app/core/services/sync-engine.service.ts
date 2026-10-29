@@ -36,6 +36,12 @@ export class SyncEngineService {
 
   syncNow(): Promise<void> { this.running ??= this.run().finally(() => { this.running = undefined; }); return this.running; }
 
+  async retryNow(): Promise<void> {
+    const user = this.auth.user();
+    if (user) await this.repository.retryFailedSyncOperations(user.id, new Date().toISOString());
+    await this.syncNow();
+  }
+
   async refreshSummary(): Promise<void> {
     const ownerId = this.auth.user()?.id ?? await this.repository.getSyncIdentity();
     if (ownerId) this.summary.set(await this.repository.getSyncSummary(ownerId));
@@ -54,7 +60,7 @@ export class SyncEngineService {
         if (!operations.length) break;
         await this.repository.markSyncOperationsSyncing(operations.map((item) => item.id));
         try {
-          const response = await firstValueFrom(this.http.post<PushResponse>(`${this.config.apiUrl()}/v1/sync/push`, { operations: operations.map((item) => ({ operationId: item.id, entityType: item.entityType, entityId: item.entityId, action: item.action, baseRevision: item.baseRevision, payload: item.payload })) }, { headers: this.auth.authorizationHeaders }).pipe(timeout(15_000)));
+          const response = await firstValueFrom(this.http.post<PushResponse>(`${this.config.apiUrl()}/v1/sync/push`, { operations: operations.map((item) => ({ operationId: item.id, entityType: item.entityType, entityId: item.entityId, action: item.action, baseRevision: item.baseRevision, payload: syncWirePayload(item.entityType, item.payload) })) }, { headers: this.auth.authorizationHeaders }).pipe(timeout(15_000)));
           await this.repository.completeSyncOperations(response.results, user.id);
         } catch (error) {
           await this.repository.markSyncOperationsFailed(operations.map((item) => item.id), error instanceof HttpErrorResponse && error.status === 401 ? 'session_expired' : 'network_error', new Date().toISOString());
@@ -73,4 +79,27 @@ export class SyncEngineService {
       await this.refreshSummary();
     }
   }
+}
+
+export function syncWirePayload(entityType: 'survey' | 'observation', payload: Record<string, unknown>): Record<string, unknown> {
+  if (entityType === 'survey') return payload;
+  return {
+    ...payload,
+    uses: withoutObservationIds(payload['uses']),
+    sources: withoutObservationIds(payload['sources']),
+    ...(isRecord(payload['location']) ? { location: withoutObservationId(payload['location']) } : {}),
+  };
+}
+
+function withoutObservationIds(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter(isRecord).map(withoutObservationId) : [];
+}
+
+function withoutObservationId(value: Record<string, unknown>): Record<string, unknown> {
+  const { observationId: _observationId, ...wireValue } = value;
+  return wireValue;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

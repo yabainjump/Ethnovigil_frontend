@@ -9,7 +9,7 @@ import { ApiConfigService } from './api-config.service';
 import { ApiHealthService } from './api-health.service';
 import { AuthSessionService, type SessionUser } from './auth-session.service';
 import { ConnectivityService } from './connectivity.service';
-import { SyncEngineService, SyncTriggerService } from './sync-engine.service';
+import { SyncEngineService, SyncTriggerService, syncWirePayload } from './sync-engine.service';
 
 describe('SyncEngineService', () => {
   afterEach(() => TestBed.resetTestingModule());
@@ -39,6 +39,19 @@ describe('SyncEngineService', () => {
     expect(repository.markSyncOperationsFailed).toHaveBeenCalledWith([operation.id], code, expect.any(String));
     expect(service.state()).toBe(expectedState);
     expect(auth.expire).toHaveBeenCalledTimes(expires ? 1 : 0);
+  });
+
+  it('removes local relation keys from the Android observation payload', () => {
+    const observationId = crypto.randomUUID();
+    const payload = syncWirePayload('observation', {
+      id: observationId,
+      uses: [{ id: crypto.randomUUID(), observationId, category: 'medicinal' }],
+      sources: [{ id: crypto.randomUUID(), observationId, type: 'direct-observation' }],
+      location: { observationId, latitude: 3.8, longitude: 11.5 },
+    });
+    expect(payload['uses']).toEqual([expect.not.objectContaining({ observationId })]);
+    expect(payload['sources']).toEqual([expect.not.objectContaining({ observationId })]);
+    expect(payload['location']).toEqual(expect.not.objectContaining({ observationId }));
   });
 });
 

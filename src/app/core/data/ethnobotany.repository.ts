@@ -23,6 +23,7 @@ export interface EthnobotanyRepository {
   setSyncIdentity(userId: string | null): Promise<void>;
   getSyncIdentity(): Promise<string | undefined>;
   listReadySyncOperations(now: string, limit: number): Promise<SyncOperation[]>;
+  retryFailedSyncOperations(ownerId: string, now: string): Promise<void>;
   markSyncOperationsSyncing(ids: string[]): Promise<void>;
   markSyncOperationsFailed(ids: string[], errorCode: string, now: string): Promise<void>;
   completeSyncOperations(results: PushOperationResult[], ownerId: string): Promise<void>;
