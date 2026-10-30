@@ -1,0 +1,79 @@
+<ion-header class="ion-no-border"
+  ><ion-toolbar
+    ><ion-back-button slot="start" defaultHref="/plants" text="" /><strong
+      >Administration du référentiel</strong
+    ></ion-toolbar
+  ></ion-header
+>
+<ion-content
+  ><main class="page-shell">
+    <section class="intro">
+      <p class="eyebrow">Import scientifique contrôlé</p>
+      <h1>Référentiel botanique</h1>
+      <p>
+        Les fournisseurs proposent des métadonnées. Aucune espèce, image ou
+        source n’est validée automatiquement.
+      </p>
+    </section>
+    @if(auth.user()?.role==='admin'){
+    <section>
+      <h2>Lancer un lot (10 maximum)</h2>
+      <ion-textarea
+        fill="outline"
+        label="Noms scientifiques, un par ligne"
+        labelPlacement="stacked"
+        autoGrow="true"
+        [(ngModel)]="names"
+      /><ion-button expand="block" [disabled]="busy()" (click)="start()"
+        >Collecter les candidats</ion-button
+      >
+    </section>
+    } @if(message()){
+    <p class="message">{{message()}}</p>
+    }@if(busy()){
+    <div class="loading"><ion-spinner />Traitement…</div>
+    }
+    <section>
+      <h2>File de revue</h2>
+      @if(!items().length&&!busy()){
+      <p>Aucun candidat.</p>
+      }@for(item of items();track item.id){
+      <article>
+        <div>
+          <p class="eyebrow">{{item.status}} · {{item.requested_name}}</p>
+          <h3>
+            <i
+              >{{value(item,'canonicalName')||item.normalized_name||item.requested_name}}</i
+            >
+          </h3>
+          <p>{{value(item,'family')}} · GBIF {{value(item,'usageKey')}}</p>
+          <small
+            >{{count(item,'images')}} image(s) et {{count(item,'literature')}}
+            référence(s) candidates — licences et contenu à contrôler.</small
+          >
+        </div>
+        @if(item.status==='pending'||item.status==='ambiguous'){<ion-input
+          fill="outline"
+          label="Justification obligatoire"
+          labelPlacement="stacked"
+          [(ngModel)]="notes[item.id]"
+        />
+        <div class="actions">
+          @if(item.status==='pending'){<ion-button
+            (click)="review(item,'accepted')"
+            >Accepter en brouillon</ion-button
+          >}<ion-button
+            color="danger"
+            fill="outline"
+            (click)="review(item,'rejected')"
+            >Rejeter</ion-button
+          >
+        </div>
+        }@else{
+        <p>Décision : {{item.review_note||'revue effectuée'}}</p>
+        }
+      </article>
+      }
+    </section>
+  </main></ion-content
+>

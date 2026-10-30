@@ -1,0 +1,127 @@
+<ion-header class="ion-no-border"
+  ><ion-toolbar
+    ><ion-back-button slot="start" defaultHref="/plants" text="" /><strong
+      >Fiche botanique documentée</strong
+    ></ion-toolbar
+  ></ion-header
+><ion-content
+  ><main class="page-shell detail">
+    @if(error()){
+    <section class="empty-card">
+      <h2>Fiche indisponible</h2>
+      <p>Reconnectez-vous ou ouvrez une fiche déjà mise en cache.</p>
+    </section>
+    }@else if(!item()){
+    <div class="loading"><ion-spinner />Chargement…</div>
+    }@else if(item();as plant){
+    <header>
+      <p class="eyebrow">{{plant.family}} · {{plant.taxonRank||'species'}}</p>
+      <h1><i>{{plant.scientificName}}</i></h1>
+      <p>{{plant.taxonomicAuthor}}</p>
+      <span
+        ><ion-icon name="shield-checkmark-outline" />{{plant.validationStatus}}
+        · statut taxonomique {{plant.taxonomicStatus||'non vérifié'}}</span
+      >
+    </header>
+    <section>
+      <h2>1. Identification et taxonomie</h2>
+      <p>Genre : {{plant.genus}}</p>
+      @if(plant.externalIdentifiers?.['gbifUrl']){<a
+        [href]="plant.externalIdentifiers?.['gbifUrl']"
+        target="_blank"
+        rel="noopener"
+        >Ouvrir la source GBIF</a
+      >}@if(plant.synonyms?.length){
+      <h3>Synonymes proposés</h3>
+      <ul>
+        @for(s of plant.synonyms;track $index){
+        <li>{{value($any(s),'scientific_name')}}</li>
+        }
+      </ul>
+      }
+    </section>
+    <section>
+      <h2>2. Photographies botaniques</h2>
+      @if(!plant.images.length){
+      <p>Aucune image validée.</p>
+      }@for(image of plant.images;track value(image,'id')){
+      <article class="media">
+        <div>
+          <strong>{{value(image,'view_type')}}</strong>
+          <p>{{value(image,'creator')}} · {{value(image,'license')}}</p>
+          <small
+            >{{value(image,'validation_status')}} · lien documentaire</small
+          >
+        </div>
+        <a [href]="value(image,'source_url')" target="_blank" rel="noopener"
+          >Source et attribution</a
+        >
+      </article>
+      }
+    </section>
+    <section>
+      <h2>3–4. Description, répartition et habitat</h2>
+      @if(plant.description){
+      <dl>
+        @for(field of
+        ['general_description','habit','biological_type','size_description','stem_bark','leaves','flowers','fruits','seeds','roots','habitat','geographic_distribution','distinctive_features','similar_species'];track
+        field){@if(value($any(plant.description),field)){
+        <dt>{{field}}</dt>
+        <dd>{{value($any(plant.description),field)}}</dd>
+        }}
+      </dl>
+      }@else{
+      <p>Description non renseignée.</p>
+      }
+    </section>
+    <section>
+      <h2>5–8. Usages rapportés, sécurité et références</h2>
+      <p class="warning">
+        <ion-icon name="warning-outline" />Un usage traditionnel n’est pas une
+        preuve d’efficacité. Une association ne démontre pas une causalité.
+      </p>
+      @if(!plant.assertions.length){
+      <p>Aucune affirmation documentaire validée.</p>
+      }@for(assertion of plant.assertions;track value(assertion,'id')){
+      <article>
+        <p class="eyebrow">
+          {{value(assertion,'evidence_nature')}} ·
+          {{value(assertion,'category')}}
+        </p>
+        <strong>{{value(assertion,'statement')}}</strong>@for(ref of
+        list(assertion,'references');track $index){
+        <p>
+          <a [href]="value($any(ref),'url')" target="_blank" rel="noopener"
+            >{{value($any(ref),'title')}}</a
+          >
+          ({{value($any(ref),'year')}})
+        </p>
+        }
+      </article>
+      }
+      <h3>Bibliographie candidate</h3>
+      @if(!plant.bibliography.length){
+      <p>Aucune référence associée.</p>
+      }@for(ref of plant.bibliography;track value(ref,'id')){
+      <p>
+        <a [href]="value(ref,'official_url')" target="_blank" rel="noopener"
+          >{{value(ref,'title')}}</a
+        >
+        · {{value(ref,'publication_year')}} · {{value(ref,'review_status')}}
+      </p>
+      }
+    </section>
+    <section>
+      <h2>9. Observations de terrain associées</h2>
+      <p>{{plant.observations.length}} observation(s) autorisée(s).</p>
+    </section>
+    <section>
+      <h2>10. Historique et validation</h2>
+      <p>
+        Version {{plant.version}} · validation humaine
+        {{plant.validationStatus}}.
+      </p>
+    </section>
+    }
+  </main></ion-content
+>

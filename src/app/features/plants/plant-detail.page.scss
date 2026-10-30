@@ -1,0 +1,41 @@
+.detail {
+  display: grid;
+  gap: 14px;
+}
+.detail header,
+.detail section {
+  padding: 18px;
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  background: #fff;
+}
+.detail header {
+  background: linear-gradient(145deg, #153f35, #1b715b);
+  color: #fff;
+}
+.detail header h1 {
+  color: #fff;
+}
+.detail h2 {
+  margin-top: 0;
+}
+.detail dt {
+  font-weight: 800;
+}
+.detail dd {
+  margin: 2px 0 12px;
+  color: var(--ion-color-medium);
+}
+.media {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.warning {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ion-color-warning-surface);
+  color: #714d18;
+}
