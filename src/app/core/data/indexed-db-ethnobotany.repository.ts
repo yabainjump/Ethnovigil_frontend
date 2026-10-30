@@ -6,7 +6,7 @@ import type { EthnobotanyRepository } from './ethnobotany.repository';
 import type { PushOperationResult, RemoteChange, SyncConflict, SyncOperation, SyncSummary } from '../models/sync.model';
 
 export const DATABASE_NAME = 'ethnovigil-local';
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 4;
 export const STORES = {
   legacySurveys: 'survey-drafts',
   surveys: 'surveys',
@@ -182,6 +182,34 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
     });
   }
 
+  async listReadyPhotoTransfers(ownerId: string, now: string, limit: number): Promise<BotanicalPhoto[]> {
+    const observations = (await this.getAll<BotanicalObservation>(STORES.observations))
+      .filter((item) => item.syncOwnerId === ownerId && item.syncStatus === 'synced' && !item.deletedAt);
+    const observationIds = new Set(observations.map((item) => item.id));
+    return (await this.getAll<BotanicalPhoto>(STORES.photos)).map(normalizePhoto)
+      .filter((item) => observationIds.has(item.observationId) && item.deletionState === 'active' && ['pending', 'error'].includes(item.transferStatus) && item.nextTransferAt <= now)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(0, limit);
+  }
+
+  async markPhotoTransferUploading(id: string, now: string): Promise<void> { await this.updatePhotoTransfer(id, { transferStatus: 'uploading', nextTransferAt: now, lastTransferError: undefined }); }
+  async markPhotoTransferUploaded(id: string, now: string): Promise<void> { await this.updatePhotoTransfer(id, { transferStatus: 'uploaded', nextTransferAt: now, lastTransferError: undefined }); }
+  async markPhotoTransferFailed(id: string, errorCode: string, now: string): Promise<void> {
+    const photo = await this.getByKey<BotanicalPhoto>(STORES.photos, id); if (!photo) return; const normalized = normalizePhoto(photo); const attempts = normalized.transferAttempts + 1;
+    await this.updatePhotoTransfer(id, { transferStatus: 'error', transferAttempts: attempts, nextTransferAt: nextAttempt(now, attempts), lastTransferError: errorCode });
+  }
+  async retryFailedPhotoTransfers(ownerId: string, now: string): Promise<void> {
+    const observationIds = new Set((await this.getAll<BotanicalObservation>(STORES.observations)).filter((item) => item.syncOwnerId === ownerId).map((item) => item.id));
+    for (const photo of (await this.getAll<BotanicalPhoto>(STORES.photos)).map(normalizePhoto).filter((item) => observationIds.has(item.observationId) && item.transferStatus === 'error')) {
+      await this.updatePhotoTransfer(photo.id, { nextTransferAt: now });
+    }
+  }
+  async listPendingPhotoDeletions(ownerId: string, limit: number): Promise<BotanicalPhoto[]> {
+    const observationIds = new Set((await this.getAll<BotanicalObservation>(STORES.observations)).filter((item) => item.syncOwnerId === ownerId).map((item) => item.id));
+    return (await this.getAll<BotanicalPhoto>(STORES.photos)).map(normalizePhoto)
+      .filter((item) => observationIds.has(item.observationId) && item.deletionState === 'pending-deletion')
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(0, limit);
+  }
+
   async getDashboardStatistics(): Promise<DashboardStatistics> {
     const [surveys, allObservations, ownerId] = await Promise.all([this.listSurveys(), this.getAll<BotanicalObservation>(STORES.observations), this.getSyncIdentity()]);
     const observations = allObservations.filter((item) => !item.deletedAt && (ownerId ? item.syncOwnerId === ownerId : !item.syncOwnerId));
@@ -273,8 +301,12 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
 
   async getSyncSummary(ownerId: string): Promise<SyncSummary> {
     const operations = (await this.getAll<SyncOperation>(STORES.syncOutbox)).filter((item) => item.ownerId === ownerId && item.state !== 'synced');
+    const observationIds = new Set((await this.getAll<BotanicalObservation>(STORES.observations)).filter((item) => item.syncOwnerId === ownerId).map((item) => item.id));
+    const photos = (await this.getAll<BotanicalPhoto>(STORES.photos)).map(normalizePhoto).filter((item) => observationIds.has(item.observationId) && item.deletionState === 'active');
     return { pending: operations.filter((item) => item.state === 'pending').length, syncing: operations.filter((item) => item.state === 'syncing').length,
-      failed: operations.filter((item) => item.state === 'failed').length, conflicts: operations.filter((item) => item.state === 'conflict').length };
+      failed: operations.filter((item) => item.state === 'failed').length, conflicts: operations.filter((item) => item.state === 'conflict').length,
+      photosPending: photos.filter((item) => item.transferStatus === 'pending').length, photosUploading: photos.filter((item) => item.transferStatus === 'uploading').length,
+      photosUploaded: photos.filter((item) => item.transferStatus === 'uploaded').length, photosFailed: photos.filter((item) => item.transferStatus === 'error').length };
   }
 
   private async hydrateObservation(row: BotanicalObservation): Promise<BotanicalObservation> {
@@ -284,7 +316,11 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
       this.getByKey<ObservationLocation>(STORES.locations, row.id),
       this.getAllByIndex<BotanicalPhoto>(STORES.photos, 'observationId', row.id),
     ]);
-    return { ...row, uses, sources, location, photos: photos.filter((photo) => photo.deletionState === 'active') };
+    return { ...row, uses, sources, location, photos: photos.map(normalizePhoto).filter((photo) => photo.deletionState === 'active') };
+  }
+
+  private async updatePhotoTransfer(id: string, changes: Partial<BotanicalPhoto>): Promise<void> {
+    const photo = await this.getByKey<BotanicalPhoto>(STORES.photos, id); if (photo) await this.writeSingle(STORES.photos, { ...normalizePhoto(photo), ...changes }, 'put');
   }
 
   private observationRow(observation: BotanicalObservation): BotanicalObservation {
@@ -482,6 +518,10 @@ function syncPayload(entityType: 'survey' | 'observation', entity: Survey | Bota
   const { photos: _photos, syncStatus: _status, serverRevision: _server, syncOwnerId: _owner, deletedAt: _deleted, ...payload } = entity as BotanicalObservation; return payload;
 }
 function nextAttempt(now: string, attempts: number): string { const base = Math.min(300_000, 1000 * (2 ** Math.min(attempts, 8))); const jitter = Math.floor(Math.random() * Math.max(1, Math.floor(base * 0.25))); return new Date(Date.parse(now) + base + jitter).toISOString(); }
+function normalizePhoto(photo: BotanicalPhoto): BotanicalPhoto {
+  return { ...photo, transferStatus: photo.transferStatus ?? 'pending', transferAttempts: photo.transferAttempts ?? 0,
+    nextTransferAt: photo.nextTransferAt ?? photo.createdAt, lastTransferError: photo.lastTransferError };
+}
 function normalizeRemoteObservation(snapshot: Record<string, unknown>, id: string, revision: number, ownerId: string): BotanicalObservation {
   const raw = snapshot as unknown as BotanicalObservation;
   return { ...raw, id, revision, serverRevision: revision, syncStatus: 'synced', syncOwnerId: ownerId, photos: [],

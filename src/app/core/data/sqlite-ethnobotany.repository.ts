@@ -122,9 +122,10 @@ export class SqliteEthnobotanyRepository implements EthnobotanyRepository, OnDes
 
   async addPhoto(photo: BotanicalPhoto): Promise<void> {
     await (await this.database()).run(`INSERT INTO botanical_photos
-      (id, observation_id, type, local_path, mime_type, size, sha256, created_at, caption, deletion_state)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [photo.id, photo.observationId, photo.type, photo.localPath, photo.mimeType, photo.size, photo.sha256, photo.createdAt, photo.caption, photo.deletionState]);
+      (id, observation_id, type, local_path, mime_type, size, sha256, created_at, caption, deletion_state, transfer_status, transfer_attempts, next_transfer_at, last_transfer_error)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [photo.id, photo.observationId, photo.type, photo.localPath, photo.mimeType, photo.size, photo.sha256, photo.createdAt, photo.caption, photo.deletionState,
+      photo.transferStatus, photo.transferAttempts, photo.nextTransferAt, photo.lastTransferError ?? null]);
   }
 
   async readPhoto(id: string): Promise<string | undefined> {
@@ -138,6 +139,38 @@ export class SqliteEthnobotanyRepository implements EthnobotanyRepository, OnDes
   }
 
   async deletePhotoMetadata(id: string): Promise<void> { await (await this.database()).run('DELETE FROM botanical_photos WHERE id = ?', [id]); }
+
+  async listReadyPhotoTransfers(ownerId: string, now: string, limit: number): Promise<BotanicalPhoto[]> {
+    const result = await (await this.database()).query(`SELECT p.* FROM botanical_photos p JOIN observations o ON o.id = p.observation_id
+      WHERE o.sync_owner_id = ? AND o.sync_status = 'synced' AND o.deleted_at IS NULL AND p.deletion_state = 'active'
+      AND p.transfer_status IN ('pending','error') AND p.next_transfer_at <= ? ORDER BY p.created_at LIMIT ?`, [ownerId, now, limit]);
+    return (result.values ?? []).map((row) => mapPhoto(row as Row));
+  }
+
+  async markPhotoTransferUploading(id: string, now: string): Promise<void> {
+    await (await this.database()).run(`UPDATE botanical_photos SET transfer_status = 'uploading', last_transfer_error = NULL, next_transfer_at = ? WHERE id = ?`, [now, id]);
+  }
+
+  async markPhotoTransferUploaded(id: string, now: string): Promise<void> {
+    await (await this.database()).run(`UPDATE botanical_photos SET transfer_status = 'uploaded', last_transfer_error = NULL, next_transfer_at = ? WHERE id = ?`, [now, id]);
+  }
+
+  async markPhotoTransferFailed(id: string, errorCode: string, now: string): Promise<void> {
+    const photo = await this.findPhoto(id); if (!photo) return; const attempts = photo.transferAttempts + 1;
+    await (await this.database()).run(`UPDATE botanical_photos SET transfer_status = 'error', transfer_attempts = ?, next_transfer_at = ?, last_transfer_error = ? WHERE id = ?`,
+      [attempts, nextAttempt(now, attempts), errorCode, id]);
+  }
+
+  async retryFailedPhotoTransfers(ownerId: string, now: string): Promise<void> {
+    await (await this.database()).run(`UPDATE botanical_photos SET next_transfer_at = ? WHERE transfer_status = 'error' AND observation_id IN
+      (SELECT id FROM observations WHERE sync_owner_id = ?)`, [now, ownerId]);
+  }
+
+  async listPendingPhotoDeletions(ownerId: string, limit: number): Promise<BotanicalPhoto[]> {
+    const result = await (await this.database()).query(`SELECT p.* FROM botanical_photos p JOIN observations o ON o.id = p.observation_id
+      WHERE o.sync_owner_id = ? AND p.deletion_state = 'pending-deletion' ORDER BY p.created_at LIMIT ?`, [ownerId, limit]);
+    return (result.values ?? []).map((row) => mapPhoto(row as Row));
+  }
 
   async getDashboardStatistics(): Promise<DashboardStatistics> {
     const database = await this.database(); const ownerId = await this.getSyncIdentity();
@@ -244,9 +277,13 @@ export class SqliteEthnobotanyRepository implements EthnobotanyRepository, OnDes
   }
 
   async getSyncSummary(ownerId: string): Promise<SyncSummary> {
-    const result = await (await this.database()).query(`SELECT state, COUNT(*) AS count FROM sync_outbox WHERE owner_id = ? AND state <> 'synced' GROUP BY state`, [ownerId]);
-    const summary: SyncSummary = { pending: 0, syncing: 0, failed: 0, conflicts: 0 };
+    const database = await this.database();
+    const result = await database.query(`SELECT state, COUNT(*) AS count FROM sync_outbox WHERE owner_id = ? AND state <> 'synced' GROUP BY state`, [ownerId]);
+    const photoResult = await database.query(`SELECT p.transfer_status, COUNT(*) AS count FROM botanical_photos p JOIN observations o ON o.id = p.observation_id
+      WHERE o.sync_owner_id = ? AND p.deletion_state = 'active' GROUP BY p.transfer_status`, [ownerId]);
+    const summary: SyncSummary = { pending: 0, syncing: 0, failed: 0, conflicts: 0, photosPending: 0, photosUploading: 0, photosUploaded: 0, photosFailed: 0 };
     for (const row of result.values ?? []) { const count = number(row['count']); const state = string(row['state']); if (state === 'conflict') summary.conflicts = count; else if (state in summary) summary[state as 'pending'|'syncing'|'failed'] = count; }
+    for (const row of photoResult.values ?? []) { const count = number(row['count']); const state = string(row['transfer_status']); if (state === 'pending') summary.photosPending = count; else if (state === 'uploading') summary.photosUploading = count; else if (state === 'uploaded') summary.photosUploaded = count; else if (state === 'error') summary.photosFailed = count; }
     return summary;
   }
 
@@ -423,7 +460,7 @@ function emptyObservation(id: string, surveyId: string, createdAt: string, updat
 function mapUse(r: Row): EthnobotanicalUse { return { id: string(r['id']), observationId: string(r['observation_id']), category: string(r['category']), reportedIndication: string(r['reported_indication']), plantPart: string(r['plant_part']), reportedPreparation: string(r['reported_preparation']), reportedAdministration: string(r['reported_administration']), reportedFrequency: string(r['reported_frequency']), reportedPrecautions: string(r['reported_precautions']), notes: string(r['notes']) }; }
 function mapSource(r: Row): InformationSource { return { id: string(r['id']), observationId: string(r['observation_id']), type: string(r['type']) as InformationSource['type'], respondentAlias: string(r['respondent_alias']), collectedAt: string(r['collected_at']), consent: string(r['consent']) as InformationSource['consent'], provenanceNotes: string(r['provenance_notes']) }; }
 function mapLocation(r: Row): ObservationLocation { return { observationId: string(r['observation_id']), latitude: number(r['latitude']), longitude: number(r['longitude']), accuracy: optionalNumber(r['accuracy']), altitude: optionalNumber(r['altitude']), capturedAt: string(r['captured_at']), acquisitionMode: string(r['acquisition_mode']) as ObservationLocation['acquisitionMode'], notes: string(r['notes']) }; }
-function mapPhoto(r: Row): BotanicalPhoto { return { id: string(r['id']), observationId: string(r['observation_id']), type: string(r['type']) as BotanicalPhoto['type'], localPath: string(r['local_path']), mimeType: string(r['mime_type']), size: number(r['size']), sha256: string(r['sha256']), createdAt: string(r['created_at']), caption: string(r['caption']), deletionState: string(r['deletion_state']) as BotanicalPhoto['deletionState'] }; }
+function mapPhoto(r: Row): BotanicalPhoto { return { id: string(r['id']), observationId: string(r['observation_id']), type: string(r['type']) as BotanicalPhoto['type'], localPath: string(r['local_path']), mimeType: string(r['mime_type']), size: number(r['size']), sha256: string(r['sha256']), createdAt: string(r['created_at']), caption: string(r['caption']), deletionState: string(r['deletion_state']) as BotanicalPhoto['deletionState'], transferStatus: (string(r['transfer_status']) || 'pending') as BotanicalPhoto['transferStatus'], transferAttempts: number(r['transfer_attempts']), nextTransferAt: string(r['next_transfer_at']) || string(r['created_at']), lastTransferError: optionalString(r['last_transfer_error']) }; }
 function randomSecret(): string { const bytes = crypto.getRandomValues(new Uint8Array(32)); return Array.from(bytes, (item) => item.toString(16).padStart(2, '0')).join(''); }
 function clean(value: unknown): string { return typeof value === 'string' ? value.trim() : ''; }
 function string(value: unknown): string { return typeof value === 'string' ? value : ''; }

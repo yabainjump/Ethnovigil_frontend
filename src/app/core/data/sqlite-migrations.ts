@@ -1,7 +1,7 @@
 import type { capSQLiteVersionUpgrade } from '@capacitor-community/sqlite';
 
 export const SQLITE_DATABASE_NAME = 'ethnovigil';
-export const SQLITE_SCHEMA_VERSION = 2;
+export const SQLITE_SCHEMA_VERSION = 3;
 
 export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
   toVersion: 1,
@@ -82,5 +82,14 @@ export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
       id TEXT PRIMARY KEY NOT NULL, owner_id TEXT NOT NULL, operation_id TEXT, entity_type TEXT NOT NULL,
       entity_id TEXT NOT NULL, local_snapshot TEXT NOT NULL, server_snapshot TEXT NOT NULL, created_at TEXT NOT NULL
     );`,
+  ],
+}, {
+  toVersion: 3,
+  statements: [
+    `ALTER TABLE botanical_photos ADD COLUMN transfer_status TEXT NOT NULL DEFAULT 'pending';`,
+    'ALTER TABLE botanical_photos ADD COLUMN transfer_attempts INTEGER NOT NULL DEFAULT 0;',
+    `ALTER TABLE botanical_photos ADD COLUMN next_transfer_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z';`,
+    'ALTER TABLE botanical_photos ADD COLUMN last_transfer_error TEXT;',
+    'CREATE INDEX IF NOT EXISTS idx_photos_transfer ON botanical_photos(transfer_status, next_transfer_at);',
   ],
 }];

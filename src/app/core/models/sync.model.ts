@@ -61,4 +61,8 @@ export interface SyncSummary {
   syncing: number;
   failed: number;
   conflicts: number;
+  photosPending: number;
+  photosUploading: number;
+  photosUploaded: number;
+  photosFailed: number;
 }

@@ -12,6 +12,15 @@
     <article [class.alert]="sync.summary().conflicts"><strong>{{sync.summary().conflicts}}</strong><span>Conflits</span></article>
   </section>
 
+  <section class="panel" aria-label="Transfert des photographies"><h2>Photographies</h2>
+    <div class="summary-grid">
+      <article><strong>{{sync.summary().photosPending}}</strong><span>En attente</span></article>
+      <article><strong>{{sync.summary().photosUploading}}</strong><span>En cours</span></article>
+      <article><strong>{{sync.summary().photosUploaded}}</strong><span>Transférées</span></article>
+      <article [class.alert]="sync.summary().photosFailed"><strong>{{sync.summary().photosFailed}}</strong><span>Erreurs</span></article>
+    </div>
+  </section>
+
   @if(sync.lastError()){<p class="message error"><ion-icon name="warning-outline" />{{sync.lastError()}}</p>}
   @if(auth.error()){<p class="message error"><ion-icon name="warning-outline" />{{auth.error()}}</p>}
 

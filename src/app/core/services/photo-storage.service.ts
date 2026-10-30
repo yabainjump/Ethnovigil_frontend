@@ -24,6 +24,7 @@ export class PhotoStorageService {
   }
   async remove(photo: BotanicalPhoto): Promise<void> {
     await this.repository.markPhotoForDeletion(photo.id);
+    if (photo.transferStatus === 'uploaded') return;
     if (Capacitor.isNativePlatform()) { try { await Filesystem.deleteFile({ directory: Directory.Data, path: photo.localPath }); } catch (error) { throw new Error('Suppression du fichier impossible; la photographie reste marquée à supprimer.', { cause: error }); } }
     await this.repository.deletePhotoMetadata(photo.id);
   }
@@ -33,7 +34,8 @@ export class PhotoStorageService {
     if (!['jpg', 'jpeg', 'png'].includes(format)) throw new Error('Seules les images JPEG et PNG sont acceptées.');
     const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
     const id = crypto.randomUUID(); const extension = mimeType === 'image/png' ? 'png' : 'jpg'; const path = `observations/${observationId}/${id}.${extension}`;
-    const photo: BotanicalPhoto = { id, observationId, type, localPath: Capacitor.isNativePlatform() ? path : `indexeddb://photo/${id}`, mimeType, size: bytes.byteLength, sha256: await sha256(bytes), createdAt: new Date().toISOString(), caption: caption.trim(), deletionState: 'active' };
+    const createdAt = new Date().toISOString();
+    const photo: BotanicalPhoto = { id, observationId, type, localPath: Capacitor.isNativePlatform() ? path : `indexeddb://photo/${id}`, mimeType, size: bytes.byteLength, sha256: await sha256(bytes), createdAt, caption: caption.trim(), deletionState: 'active', transferStatus: 'pending', transferAttempts: 0, nextTransferAt: createdAt };
     if (Capacitor.isNativePlatform()) { await Filesystem.writeFile({ directory: Directory.Data, path, data: bytesToBase64(bytes), recursive: true }); try { await this.repository.addPhoto(photo); } catch (error) { await Filesystem.deleteFile({ directory: Directory.Data, path }).catch(() => undefined); throw error; } }
     else { await this.repository.addPhoto(photo, new Blob([bytes.slice().buffer], { type: mimeType })); }
     return photo;

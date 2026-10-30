@@ -16,7 +16,7 @@ describe('IndexedDbEthnobotanyRepository', () => {
     const repository = new IndexedDbEthnobotanyRepository(); const survey = makeSurvey(); await repository.createSurvey(survey);
     const first = makeObservation(survey.id, 'Prunier africain'); const second = makeObservation(survey.id, 'Moringa');
     await repository.createObservation(first); await repository.createObservation(second);
-    const photo: BotanicalPhoto = { id: crypto.randomUUID(), observationId: first.id, type: 'leaf', localPath: 'indexeddb://photo/1', mimeType: 'image/jpeg', size: 3, sha256: 'abc', createdAt: new Date().toISOString(), caption: '', deletionState: 'active' };
+    const photo: BotanicalPhoto = { id: crypto.randomUUID(), observationId: first.id, type: 'leaf', localPath: 'indexeddb://photo/1', mimeType: 'image/jpeg', size: 3, sha256: 'abc', createdAt: new Date().toISOString(), caption: '', deletionState: 'active', transferStatus: 'pending', transferAttempts: 0, nextTransferAt: new Date().toISOString() };
     const secondPhoto: BotanicalPhoto = { ...photo, id: crypto.randomUUID(), type: 'flower', localPath: 'indexeddb://photo/2', sha256: 'def' };
     await repository.addPhoto(photo, new Blob([new Uint8Array([1, 2, 3]).buffer])); await repository.addPhoto(secondPhoto, new Blob([new Uint8Array([4, 5, 6]).buffer])); await repository.close();
     const reopened = new IndexedDbEthnobotanyRepository(); const hydrated = await reopened.findObservationById(first.id); expect(hydrated?.uses).toHaveLength(1); expect(hydrated?.sources).toHaveLength(1); expect(hydrated?.location?.latitude).toBe(5.4); expect(hydrated?.photos).toHaveLength(2);

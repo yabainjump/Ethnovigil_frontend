@@ -19,6 +19,12 @@ export interface EthnobotanyRepository {
   readPhoto(id: string): Promise<Blob | string | undefined>;
   markPhotoForDeletion(id: string): Promise<BotanicalPhoto | undefined>;
   deletePhotoMetadata(id: string): Promise<void>;
+  listReadyPhotoTransfers(ownerId: string, now: string, limit: number): Promise<BotanicalPhoto[]>;
+  markPhotoTransferUploading(id: string, now: string): Promise<void>;
+  markPhotoTransferUploaded(id: string, now: string): Promise<void>;
+  markPhotoTransferFailed(id: string, errorCode: string, now: string): Promise<void>;
+  retryFailedPhotoTransfers(ownerId: string, now: string): Promise<void>;
+  listPendingPhotoDeletions(ownerId: string, limit: number): Promise<BotanicalPhoto[]>;
   getDashboardStatistics(): Promise<DashboardStatistics>;
   setSyncIdentity(userId: string | null): Promise<void>;
   getSyncIdentity(): Promise<string | undefined>;

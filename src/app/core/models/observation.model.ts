@@ -5,6 +5,7 @@ export type IdentificationCertainty = 'unknown' | 'low' | 'medium' | 'high';
 export type LifeForm = 'tree' | 'shrub' | 'herb' | 'liana' | 'other' | 'unknown';
 export type InformationSourceType = 'direct-observation' | 'interview' | 'literature' | 'other';
 export type PhotoType = 'whole-plant' | 'leaf' | 'flower' | 'fruit' | 'bark' | 'root' | 'other';
+export type PhotoTransferStatus = 'pending' | 'uploading' | 'uploaded' | 'error';
 export type LocationAcquisitionMode = 'automatic' | 'manual';
 export type ConsentStatus = 'not-applicable' | 'obtained' | 'refused' | 'not-documented';
 
@@ -53,6 +54,10 @@ export interface BotanicalPhoto {
   createdAt: string;
   caption: string;
   deletionState: 'active' | 'pending-deletion';
+  transferStatus: PhotoTransferStatus;
+  transferAttempts: number;
+  nextTransferAt: string;
+  lastTransferError?: string;
 }
 
 export interface BotanicalObservation {
