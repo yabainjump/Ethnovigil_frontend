@@ -1,0 +1,16 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-back-button slot="start" defaultHref="/auth/login" text="" /><div class="mini-brand"><span>E</span><strong>EthnoVigil <small>CM</small></strong></div></ion-toolbar></ion-header>
+<ion-content><main class="auth-shell register-shell">
+  <section class="auth-intro left"><span class="hero-icon"><ion-icon name="person-add-outline" /></span><div><h1>Créer un compte</h1><p class="eyebrow">PORTAIL SCIENTIFIQUE & TERRAIN</p></div></section><p class="lead">Rejoignez l’espace sécurisé de collecte ethnobotanique du Cameroun.</p>
+  <section class="auth-card"><form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="two-columns"><div><label>Prénom *</label><ion-input fill="solid" formControlName="givenName" autocomplete="given-name" /></div><div><label>Nom *</label><ion-input fill="solid" formControlName="familyName" autocomplete="family-name" /></div></div>
+    <label>Téléphone de terrain *</label><div class="phone-field"><span>🇨🇲 +237</span><ion-input formControlName="phone" inputmode="numeric" autocomplete="tel-national" placeholder="6 90 12 34 56" maxlength="9" /></div>@if(form.controls.phone.touched&&form.controls.phone.invalid){<small class="form-error">Saisissez les 9 chiffres d’un numéro camerounais valide.</small>}
+    <label>Mot de passe *</label><div class="password-field"><ion-input [type]="passwordVisible()?'text':'password'" formControlName="password" autocomplete="new-password" /><button type="button" (click)="passwordVisible.set(!passwordVisible())"><ion-icon [name]="passwordVisible()?'eye-off-outline':'eye-outline'" /></button></div>
+    <div class="strength" [attr.data-score]="strength()"><span>Robustesse</span><div>@for(item of [1,2,3,4,5];track item){<i [class.active]="strength()>=item"></i>}</div><small>12 caractères, majuscule, minuscule, chiffre et symbole.</small></div>
+    <label>Confirmer le mot de passe *</label><ion-input fill="solid" type="password" formControlName="confirmation" autocomplete="new-password" />@if(form.controls.confirmation.touched&&form.controls.confirmation.value!==form.controls.password.value){<small class="form-error">Les mots de passe ne correspondent pas.</small>}
+    <ion-checkbox formControlName="termsAccepted" labelPlacement="end" alignment="start">J’accepte les conditions d’utilisation et la politique de confidentialité applicables.</ion-checkbox>
+    @if(auth.error()){<p class="form-error" role="alert">{{auth.error()}}</p>}
+    <ion-button type="submit" expand="block" [disabled]="auth.authenticating()">@if(auth.authenticating()){<ion-spinner name="crescent" />}@else{<ion-icon slot="start" name="person-add-outline" />Créer mon compte}</ion-button>
+  </form></section>
+  <p class="auth-switch">Vous avez déjà un compte ? <a routerLink="/auth/login">Se connecter</a></p>
+  <aside class="trust-note"><strong><ion-icon name="shield-checkmark-outline" /> Confidentialité dès la conception</strong><p>Le profil scientifique reste facultatif. Votre compte reçoit uniquement le rôle collecteur jusqu’à décision administrative explicite.</p></aside>
+</main></ion-content>

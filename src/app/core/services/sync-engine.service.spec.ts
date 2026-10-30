@@ -19,7 +19,7 @@ describe('SyncEngineService', () => {
     { status: 0, expectedState: 'failed', code: 'network_error', expires: false },
     { status: 401, expectedState: 'auth-required', code: 'session_expired', expires: true },
   ] as const)('keeps the operation retryable after HTTP $status', async ({ status, expectedState, code, expires }) => {
-    const user: SessionUser = { id: 'user-1', email: 'collector@example.test', displayName: 'Collector', role: 'collector' };
+    const user: SessionUser = { id: 'user-1', email: 'collector@example.test', phoneE164: null, displayName: 'Collector', role: 'collector' };
     const userState = signal<SessionUser | null>(null); const healthState = signal<'available' | 'checking' | 'unavailable'>('available');
     const operation = makeOperation();
     const repository = {
@@ -56,7 +56,7 @@ describe('SyncEngineService', () => {
   });
 
   it('registers and uploads a pending photo before marking it transferred', async () => {
-    const user: SessionUser = { id: 'user-1', email: 'collector@example.test', displayName: 'Collector', role: 'collector' };
+    const user: SessionUser = { id: 'user-1', email: 'collector@example.test', phoneE164: null, displayName: 'Collector', role: 'collector' };
     const userState = signal<SessionUser | null>(null); const healthState = signal<'available' | 'checking' | 'unavailable'>('available');
     const photo = makePhoto(); const content = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
     const repository = {
@@ -83,7 +83,7 @@ describe('SyncEngineService', () => {
   });
 
   it('keeps the session and the photo retryable when its upload is interrupted', async () => {
-    const user: SessionUser = { id: 'user-1', email: 'collector@example.test', displayName: 'Collector', role: 'collector' };
+    const user: SessionUser = { id: 'user-1', email: 'collector@example.test', phoneE164: null, displayName: 'Collector', role: 'collector' };
     const userState = signal<SessionUser | null>(null); const healthState = signal<'available' | 'checking' | 'unavailable'>('available');
     const photo = makePhoto(); const content = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
     const repository = {

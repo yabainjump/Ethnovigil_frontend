@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authenticatedGuard } from './core/guards/authenticated.guard';
 
 export const routes: Routes = [
   {
@@ -13,6 +14,9 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
+  { path: 'auth/login', loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
+  { path: 'auth/register', loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },
+  { path: 'profile', canActivate: [authenticatedGuard], loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage) },
   { path: 'surveys/new', loadComponent: () => import('./features/surveys/survey-form.page').then((m) => m.SurveyFormPage) },
   { path: 'surveys/:id/edit', loadComponent: () => import('./features/surveys/survey-form.page').then((m) => m.SurveyFormPage) },
   { path: 'surveys/:surveyId/observations/new', loadComponent: () => import('./features/observations/observation-form.page').then((m) => m.ObservationFormPage) },

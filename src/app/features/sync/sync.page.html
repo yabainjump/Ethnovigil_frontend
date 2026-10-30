@@ -30,14 +30,14 @@
   </section>
 
   @if(auth.user(); as user){
-    <section class="panel"><h2>Session</h2><p><strong>{{user.displayName}}</strong><br>{{user.email}}</p>
+    <section class="panel"><h2>Session</h2><p><strong>{{user.displayName}}</strong><br>{{user.phoneE164||user.email}}</p>
       <ion-button expand="block" (click)="synchronize()" [disabled]="sync.state()==='syncing'||sync.state()==='checking'"><ion-icon slot="start" name="refresh-outline" />Synchroniser maintenant</ion-button>
       <ion-button expand="block" fill="clear" color="medium" (click)="logout()">Fermer la session</ion-button>
     </section>
   } @else {
     <section class="panel"><h2>Connexion</h2><p>Le jeton de session reste uniquement en mémoire. Les anciennes données locales ne sont pas envoyées automatiquement.</p>
       <form [formGroup]="loginForm" (ngSubmit)="login()">
-        <ion-input type="email" autocomplete="email" label="Adresse e-mail" labelPlacement="stacked" fill="outline" formControlName="email" />
+        <ion-input autocomplete="username" label="Téléphone (+237) ou ancien e-mail" labelPlacement="stacked" fill="outline" formControlName="identifier" />
         <ion-input type="password" autocomplete="current-password" label="Mot de passe" labelPlacement="stacked" fill="outline" formControlName="password" />
         <ion-button type="submit" expand="block" [disabled]="loginForm.invalid||auth.authenticating()">@if(auth.authenticating()){<ion-spinner name="crescent" />}@else{Se connecter}</ion-button>
       </form>
