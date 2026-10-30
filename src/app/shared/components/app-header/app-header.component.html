@@ -9,5 +9,6 @@
       <ion-icon [name]="connectivity.online() ? 'radio-outline' : 'cloud-offline-outline'" aria-hidden="true" />
       <span>{{ connectivity.online() ? 'En ligne' : 'Hors ligne' }}</span>
     </div>
+    <ion-button slot="end" fill="clear" routerLink="/profile" aria-label="Ouvrir mon profil"><ion-icon slot="icon-only" name="person-circle-outline" /></ion-button>
   </ion-toolbar>
 </ion-header>

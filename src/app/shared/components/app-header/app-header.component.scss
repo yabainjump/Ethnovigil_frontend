@@ -14,4 +14,5 @@ ion-title::part(native) { display: flex; align-items: center; gap: 8px; }
 ion-badge { --background: var(--ion-color-sage); --color: var(--ion-color-forest); padding: 5px 7px; font-size: 10px; }
 .connection { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px; border-radius: 9999px; background: var(--ion-color-mint-light); color: var(--ion-color-primary-shade); font-size: 12px; font-weight: 700; }
 .connection.offline { background: #eef1ef; color: var(--ion-color-medium); }
+ion-button { --color: var(--ion-color-forest); margin-left: 4px; font-size: 24px; }
 @media (max-width: 360px) { .connection span { display: none; } .connection { padding: 0 8px; } }

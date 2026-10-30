@@ -1,5 +1,4 @@
 .welcome-block { margin-bottom: 28px; padding: 22px 20px; border-radius: 22px; color: #fff; background: linear-gradient(145deg, #153f35 0%, #1a6653 100%); box-shadow: var(--app-shadow-level-2); }
-.profile-summary,.account-callout{display:flex;align-items:center;gap:15px;margin-bottom:16px;padding:18px;border:1px solid var(--app-border);border-radius:20px;background:#fff;box-shadow:var(--app-shadow-level-1)}.profile-avatar{display:grid;place-items:center;flex:0 0 64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#198368,#153f35);color:#fff;font-size:20px;font-weight:800}.profile-summary>div{flex:1;min-width:0}.profile-summary h1{margin:2px 0;font-size:20px}.profile-summary p{margin-bottom:4px;color:var(--ion-color-medium)}.profile-summary>a{display:flex;align-items:center;gap:5px;padding:9px 11px;border-radius:10px;background:var(--ion-color-sage);color:var(--ion-color-primary-shade);font-weight:700;text-decoration:none}.verification{display:inline-flex;align-items:center;gap:5px;color:#93621d;font-size:11px;font-weight:700}.verification.verified{color:var(--ion-color-primary)}.account-callout{justify-content:space-between;background:#f7fffb}.account-callout h2{margin:3px 0}.account-callout p{margin:0;color:var(--ion-color-medium)}
 .welcome-block h1 { margin: 4px 0; color: #fff; font-size: 24px; line-height: 32px; }
 .welcome-block > p:not(.eyebrow) { margin: 0 0 16px; color: rgba(255,255,255,.78); }
 .welcome-block .eyebrow { color: #bcdccd; }
@@ -21,4 +20,4 @@
 .activity-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity-copy small { margin-top: 3px; color: var(--ion-color-medium); }
 .status-badge { padding: 5px 8px; border-radius: 9999px; background: var(--ion-color-warning-surface); color: #93621d; font-size: 11px; font-weight: 700; }
-@media (max-width: 700px) { .stats-grid { grid-template-columns: 1fr 1fr; }.profile-summary{align-items:flex-start}.profile-summary>a{font-size:0}.profile-summary>a ion-icon{font-size:19px}.account-callout{align-items:stretch;flex-direction:column}.status-badge { display: none; } }
+@media (max-width: 700px) { .stats-grid { grid-template-columns: 1fr 1fr; }.status-badge { display: none; } }

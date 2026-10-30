@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, alertCircleOutline, arrowForwardOutline, checkmarkCircleOutline, clipboardOutline, leafOutline, logInOutline, personOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import { addOutline, alertCircleOutline, arrowForwardOutline, checkmarkCircleOutline, clipboardOutline, leafOutline } from 'ionicons/icons';
 import { AppHeaderComponent } from '../../shared/components/app-header/app-header.component';
 import { SurveyStoreService } from '../../core/services/survey-store.service';
 import { ApiHealthService } from '../../core/services/api-health.service';
@@ -23,7 +23,7 @@ export class DashboardPage {
   readonly sync = inject(SyncEngineService);
 
   constructor() {
-    addIcons({ addOutline, alertCircleOutline, arrowForwardOutline, checkmarkCircleOutline, clipboardOutline, leafOutline, logInOutline, personOutline, shieldCheckmarkOutline });
+    addIcons({ addOutline, alertCircleOutline, arrowForwardOutline, checkmarkCircleOutline, clipboardOutline, leafOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {

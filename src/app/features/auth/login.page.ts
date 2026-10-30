@@ -1,13 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { IonBackButton, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonToolbar } from '@ionic/angular';
+import { IonButton, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { eyeOffOutline, eyeOutline, lockClosedOutline, logInOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 
-@Component({ selector: 'app-login', templateUrl: './login.page.html', styleUrl: './auth.page.scss', imports: [ReactiveFormsModule, RouterLink, IonHeader, IonToolbar, IonBackButton, IonContent, IonInput, IonButton, IonIcon, IonSpinner] })
+@Component({ selector: 'app-login', templateUrl: './login.page.html', styleUrl: './auth.page.scss', imports: [ReactiveFormsModule, RouterLink, IonHeader, IonToolbar, IonContent, IonInput, IonButton, IonIcon, IonSpinner] })
 export class LoginPage {
   readonly auth = inject(AuthSessionService); readonly connectivity = inject(ConnectivityService); private readonly router = inject(Router);
   readonly passwordVisible = signal(false);

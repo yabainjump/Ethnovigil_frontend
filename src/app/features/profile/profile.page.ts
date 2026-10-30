@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonBackButton, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, checkmarkOutline, lockClosedOutline, personOutline, saveOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 import { AuthSessionService, type ProfileInput } from '../../core/services/auth-session.service';
 
-@Component({ selector: 'app-profile', templateUrl: './profile.page.html', styleUrl: './profile.page.scss', imports: [ReactiveFormsModule, IonHeader, IonToolbar, IonBackButton, IonContent, IonInput, IonButton, IonIcon, IonSpinner] })
+@Component({ selector: 'app-profile', templateUrl: './profile.page.html', styleUrl: './profile.page.scss', imports: [ReactiveFormsModule, RouterLink, IonHeader, IonToolbar, IonBackButton, IonContent, IonInput, IonButton, IonIcon, IonSpinner] })
 export class ProfilePage {
   readonly auth = inject(AuthSessionService); private readonly router = inject(Router); readonly saving = signal(false); readonly message = signal<string | null>(null); readonly error = signal<string | null>(null); readonly photoPreview = signal<string | null>(null);
   readonly form = new FormGroup({
