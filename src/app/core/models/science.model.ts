@@ -42,6 +42,17 @@ export interface ScientificImportItem {
   review_note: string;
   species_id: string | null;
 }
+export interface Page<T> { items: T[]; page: number; pageSize: number; total: number; pages: number; }
+export interface ScientificImportJob {
+  id: string; status: 'queued'|'running'|'paused'|'review_pending'|'completed'|'partial'|'failed'|'cancelled';
+  source: string; total_count: number; processed_count: number; error_count: number; item_count: number; created_at: string;
+}
+export interface ScientificConnectorStatus {
+  id: string; name: string; mode: string; state: 'available'|'configuration_required'|'manual_only'; configured: boolean; bulkMethod: string; rightsNote: string;
+}
+export interface CatalogPackage {
+  id: string; slug: string; name: string; description: string; scopeType: string; version: number; itemCount: number; estimatedBytes: number;
+}
 export interface Accreditation {
   id: string;
   issuingBody: string;

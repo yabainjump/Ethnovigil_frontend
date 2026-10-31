@@ -4,9 +4,10 @@ import type { LegacySurveyDraft } from '../models/survey-draft.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyStatus } from '../models/survey.model';
 import type { EthnobotanyRepository } from './ethnobotany.repository';
 import type { PushOperationResult, RemoteChange, SyncConflict, SyncOperation, SyncSummary } from '../models/sync.model';
+import type { BotanicalSpecies } from '../models/science.model';
 
 export const DATABASE_NAME = 'ethnovigil-local';
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 5;
 export const STORES = {
   legacySurveys: 'survey-drafts',
   surveys: 'surveys',
@@ -20,6 +21,8 @@ export const STORES = {
   syncOutbox: 'sync-outbox',
   syncState: 'sync-state',
   syncConflicts: 'sync-conflicts',
+  catalogPackages: 'catalog-packages',
+  catalogSpecies: 'catalog-species',
 } as const;
 
 interface PhotoBlobRecord { id: string; content: Blob }
@@ -35,6 +38,31 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
     this.databasePromise = undefined;
     if (!promise) return;
     try { (await promise).close(); } catch { /* A failed open has no connection. */ }
+  }
+
+  async replaceCatalogPackage(packageId: string, version: number, species: BotanicalSpecies[]): Promise<void> {
+    const database = await this.openDatabase();
+    const all = await this.getAll<BotanicalSpecies & { packageIds?: string[] }>(STORES.catalogSpecies);
+    const incoming = new Map(species.map((item) => [item.id, item]));
+    await this.runTransaction(database, [STORES.catalogPackages, STORES.catalogSpecies], (transaction) => {
+      for (const item of all) {
+        const packageIds = (item.packageIds ?? []).filter((id) => id !== packageId);
+        if (!incoming.has(item.id)) {
+          if (packageIds.length) transaction.objectStore(STORES.catalogSpecies).put({ ...item, packageIds });
+          else transaction.objectStore(STORES.catalogSpecies).delete(item.id);
+        }
+      }
+      transaction.objectStore(STORES.catalogPackages).put({ id: packageId, version, downloadedAt: new Date().toISOString() });
+      for (const item of species) {
+        const previous = all.find((row) => row.id === item.id);
+        transaction.objectStore(STORES.catalogSpecies).put({ ...item, packageIds: [...new Set([...(previous?.packageIds ?? []), packageId])] });
+      }
+    });
+  }
+
+  async listCachedCatalogSpecies(search = ''): Promise<BotanicalSpecies[]> {
+    const query = search.trim().toLowerCase();
+    return (await this.getAll<BotanicalSpecies>(STORES.catalogSpecies)).filter((x) => !query || `${x.scientificName} ${x.genus} ${x.family}`.toLowerCase().includes(query)).slice(0, 500);
   }
 
   ngOnDestroy(): void { void this.close(); }
@@ -443,6 +471,7 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
       if (transaction) this.migrateLegacySurveys(transaction);
     }
     if (oldVersion < 3) this.createVersionThreeStores(database);
+    if (oldVersion < 5) this.createVersionFiveStores(database);
   }
 
   private createVersionTwoStores(database: IDBDatabase): void {
@@ -469,6 +498,14 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
     outbox.createIndex('entityKey', 'entityKey'); outbox.createIndex('ownerId', 'ownerId'); outbox.createIndex('state', 'state');
     database.createObjectStore(STORES.syncState, { keyPath: 'key' });
     database.createObjectStore(STORES.syncConflicts, { keyPath: 'id' });
+  }
+
+  private createVersionFiveStores(database: IDBDatabase): void {
+    if (!database.objectStoreNames.contains(STORES.catalogPackages)) database.createObjectStore(STORES.catalogPackages, { keyPath: 'id' });
+    if (!database.objectStoreNames.contains(STORES.catalogSpecies)) {
+      const species = database.createObjectStore(STORES.catalogSpecies, { keyPath: 'id' });
+      species.createIndex('packageId', 'packageId');
+    }
   }
 
   private migrateLegacySurveys(transaction: IDBTransaction): void {

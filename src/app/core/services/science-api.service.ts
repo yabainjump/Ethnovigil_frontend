@@ -8,20 +8,31 @@ import type {
   BotanicalSpeciesDetail,
   IdentificationProposal,
   ScientificImportItem,
+  ScientificImportJob,
+  ScientificConnectorStatus,
+  CatalogPackage,
+  Page,
 } from '../models/science.model';
 import { ApiConfigService } from './api-config.service';
 import { AuthSessionService } from './auth-session.service';
+import { ETHNOBOTANY_REPOSITORY } from '../data/ethnobotany.repository';
 @Injectable({ providedIn: 'root' })
 export class ScienceApiService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfigService);
   private readonly auth = inject(AuthSessionService);
+  private readonly catalog = inject(ETHNOBOTANY_REPOSITORY);
   species(search = '') {
     return this.speciesFiltered({ search });
   }
   async speciesFiltered(
     filters: Record<string, string | boolean>,
   ): Promise<BotanicalSpecies[]> {
+    return (await this.speciesPage(filters)).items;
+  }
+  async speciesPage(
+    filters: Record<string, string | boolean | number>,
+  ): Promise<Page<BotanicalSpecies>> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters))
       if (value !== '' && value !== false)
@@ -29,19 +40,17 @@ export class ScienceApiService {
     try {
       const rows = await firstValueFrom(
         this.http
-          .get<Array<BotanicalSpecies & Record<string, unknown>>>(
+          .get<Page<BotanicalSpecies & Record<string, unknown>>>(
             `${this.config.apiUrl()}/v1/species`,
             { headers: this.auth.authorizationHeaders, params },
           )
           .pipe(timeout(10000)),
       );
-      const normalized = rows.map(normalizeSpecies);
-      await cacheSpecies(
-        normalized.filter((item) => item.validationStatus === 'validated'),
-      );
-      return normalized;
+      const normalized = rows.items.map(normalizeSpecies);
+      return { ...rows, items: normalized };
     } catch {
-      return readSpeciesCache(String(filters['search'] ?? ''));
+      const items = await this.catalog.listCachedCatalogSpecies(String(filters['search'] ?? ''));
+      return { items, page: 1, pageSize: items.length, total: items.length, pages: items.length ? 1 : 0 };
     }
   }
   async speciesDetail(id: string): Promise<BotanicalSpeciesDetail> {
@@ -67,16 +76,41 @@ export class ScienceApiService {
       return cached;
     }
   }
-  startScientificImport(names: string[]) {
+  startScientificImport(names: string[], source = 'federated') {
     return firstValueFrom(
       this.http
         .post(
           `${this.config.apiUrl()}/v1/scientific-imports`,
-          { names },
+          { names, source, mergeStrategy: 'review', confirmLicenses: true },
           { headers: this.auth.authorizationHeaders },
         )
         .pipe(timeout(90000)),
     );
+  }
+  previewScientificImport(names: string[], source = 'federated') {
+    return firstValueFrom(this.http.post<Record<string, unknown>>(`${this.config.apiUrl()}/v1/scientific-imports/preview`,
+      { names, source, mergeStrategy: 'review', confirmLicenses: true }, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  scientificImports() {
+    return firstValueFrom(this.http.get<ScientificImportJob[]>(`${this.config.apiUrl()}/v1/scientific-imports`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  scientificConnectors() {
+    return firstValueFrom(this.http.get<ScientificConnectorStatus[]>(`${this.config.apiUrl()}/v1/scientific-imports/connectors`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  pauseScientificImport(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-imports/${id}/pause`, {}, { headers: this.auth.authorizationHeaders })); }
+  resumeScientificImport(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-imports/${id}/resume`, {}, { headers: this.auth.authorizationHeaders })); }
+  catalogPackages() { return firstValueFrom(this.http.get<CatalogPackage[]>(`${this.config.apiUrl()}/v1/catalog-packages`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000))); }
+  catalogPackageSpecies(id: string, page = 1) { return firstValueFrom(this.http.get<Page<BotanicalSpecies>>(`${this.config.apiUrl()}/v1/catalog-packages/${id}/species`, { headers: this.auth.authorizationHeaders, params: { page } }).pipe(timeout(10000))); }
+  async downloadCatalogPackage(item: CatalogPackage) {
+    const species: BotanicalSpecies[] = [];
+    let page = 1, pages = 1;
+    do {
+      const result = await this.catalogPackageSpecies(item.id, page);
+      species.push(...result.items.map((row) => normalizeSpecies(row as BotanicalSpecies & Record<string, unknown>)));
+      pages = result.pages; page++;
+    } while (page <= pages);
+    await this.catalog.replaceCatalogPackage(item.id, item.version, species);
+    return species.length;
   }
   importItems() {
     return firstValueFrom(

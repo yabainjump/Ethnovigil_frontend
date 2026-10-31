@@ -16,7 +16,7 @@ import {
   searchOutline,
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
-import type { BotanicalSpecies } from '../../core/models/science.model';
+import type { BotanicalSpecies, CatalogPackage } from '../../core/models/science.model';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { ScienceApiService } from '../../core/services/science-api.service';
 import { AppHeaderComponent } from '../../shared/components/app-header/app-header.component';
@@ -41,6 +41,11 @@ export class PlantsPage {
   private readonly api = inject(ScienceApiService);
   readonly items = signal<BotanicalSpecies[]>([]);
   readonly loading = signal(false);
+  readonly total = signal(0);
+  readonly pages = signal(0);
+  readonly packages = signal<CatalogPackage[]>([]);
+  readonly packageMessage = signal<string | null>(null);
+  page = 1;
   search = '';
   family = '';
   genus = '';
@@ -58,12 +63,12 @@ export class PlantsPage {
   }
   async ionViewWillEnter() {
     await this.load();
+    try { this.packages.set(await this.api.catalogPackages()); } catch { this.packages.set([]); }
   }
-  async load() {
+  async load(page = 1) {
     this.loading.set(true);
     try {
-      this.items.set(
-        await this.api.speciesFiltered({
+      const result = await this.api.speciesPage({
           search: this.search,
           family: this.family,
           genus: this.genus,
@@ -71,10 +76,21 @@ export class PlantsPage {
           region: this.region,
           hasPhoto: this.hasPhoto,
           documented: this.documented,
-        }),
-      );
+          page,
+          pageSize: 30,
+        });
+      this.items.set(result.items);
+      this.page = result.page;
+      this.total.set(result.total);
+      this.pages.set(result.pages);
     } finally {
       this.loading.set(false);
     }
+  }
+  async downloadPackage(item: CatalogPackage) {
+    this.loading.set(true);
+    try { const count = await this.api.downloadCatalogPackage(item); this.packageMessage.set(`${count} taxon(s) enregistrés dans le stockage local chiffré Android.`); }
+    catch { this.packageMessage.set('Téléchargement du catalogue ciblé impossible.'); }
+    finally { this.loading.set(false); }
   }
 }

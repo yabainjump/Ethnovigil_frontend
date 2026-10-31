@@ -2,6 +2,7 @@ import { InjectionToken } from '@angular/core';
 import type { BotanicalObservation, BotanicalPhoto } from '../models/observation.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyStatus } from '../models/survey.model';
 import type { PushOperationResult, RemoteChange, SyncOperation, SyncSummary } from '../models/sync.model';
+import type { BotanicalSpecies } from '../models/science.model';
 
 export interface EthnobotanyRepository {
   listSurveys(filters?: SurveyFilters): Promise<Survey[]>;
@@ -36,6 +37,8 @@ export interface EthnobotanyRepository {
   getSyncCursor(ownerId: string): Promise<string>;
   applyRemoteChanges(changes: RemoteChange[], ownerId: string, nextCursor: string): Promise<void>;
   getSyncSummary(ownerId: string): Promise<SyncSummary>;
+  replaceCatalogPackage(packageId: string, version: number, species: BotanicalSpecies[]): Promise<void>;
+  listCachedCatalogSpecies(search?: string): Promise<BotanicalSpecies[]>;
 }
 
 export const ETHNOBOTANY_REPOSITORY = new InjectionToken<EthnobotanyRepository>('ETHNOBOTANY_REPOSITORY');

@@ -4,6 +4,7 @@ import type { BotanicalObservation, BotanicalPhoto, EthnobotanicalUse, Informati
 import type { LegacySurveyDraft } from '../models/survey-draft.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyStatus } from '../models/survey.model';
 import type { PushOperationResult, RemoteChange, SyncConflict, SyncOperation, SyncSummary } from '../models/sync.model';
+import type { BotanicalSpecies } from '../models/science.model';
 import type { EthnobotanyRepository } from './ethnobotany.repository';
 import { DATABASE_NAME, STORES } from './indexed-db-ethnobotany.repository';
 import { SQLITE_DATABASE_NAME, SQLITE_MIGRATIONS, SQLITE_SCHEMA_VERSION } from './sqlite-migrations';
@@ -285,6 +286,26 @@ export class SqliteEthnobotanyRepository implements EthnobotanyRepository, OnDes
     for (const row of result.values ?? []) { const count = number(row['count']); const state = string(row['state']); if (state === 'conflict') summary.conflicts = count; else if (state in summary) summary[state as 'pending'|'syncing'|'failed'] = count; }
     for (const row of photoResult.values ?? []) { const count = number(row['count']); const state = string(row['transfer_status']); if (state === 'pending') summary.photosPending = count; else if (state === 'uploading') summary.photosUploading = count; else if (state === 'uploaded') summary.photosUploaded = count; else if (state === 'error') summary.photosFailed = count; }
     return summary;
+  }
+
+  async replaceCatalogPackage(packageId: string, version: number, species: BotanicalSpecies[]): Promise<void> {
+    const database = await this.database();
+    await this.transaction(database, async () => {
+      await database.run('DELETE FROM catalog_package_species WHERE package_id = ?', [packageId], false);
+      await database.run('INSERT OR REPLACE INTO catalog_packages(id,version,downloaded_at) VALUES(?,?,?)', [packageId, version, new Date().toISOString()], false);
+      for (const item of species) {
+        await database.run(`INSERT OR REPLACE INTO catalog_species(id,scientific_name,genus,family,taxonomic_author,validation_status,version,payload) VALUES(?,?,?,?,?,?,?,?)`,
+          [item.id, item.scientificName, item.genus, item.family, item.taxonomicAuthor, item.validationStatus, item.version, JSON.stringify(item)], false);
+        await database.run('INSERT OR IGNORE INTO catalog_package_species(package_id,species_id) VALUES(?,?)', [packageId, item.id], false);
+      }
+      await database.run('DELETE FROM catalog_species WHERE NOT EXISTS(SELECT 1 FROM catalog_package_species p WHERE p.species_id=catalog_species.id)', [], false);
+    });
+  }
+
+  async listCachedCatalogSpecies(search = ''): Promise<BotanicalSpecies[]> {
+    const query = search.trim().toLowerCase();
+    const result = await (await this.database()).query(`SELECT DISTINCT s.payload FROM catalog_species s JOIN catalog_package_species p ON p.species_id=s.id WHERE (? = '' OR lower(s.scientific_name) LIKE ? OR lower(s.genus) LIKE ? OR lower(s.family) LIKE ?) ORDER BY s.scientific_name LIMIT 500`, [query, `%${query}%`, `%${query}%`, `%${query}%`]);
+    return (result.values ?? []).map((row) => JSON.parse(String(row['payload'])) as BotanicalSpecies);
   }
 
   private database(): Promise<SQLiteDBConnection> {

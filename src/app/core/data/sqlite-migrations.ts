@@ -1,7 +1,7 @@
 import type { capSQLiteVersionUpgrade } from '@capacitor-community/sqlite';
 
 export const SQLITE_DATABASE_NAME = 'ethnovigil';
-export const SQLITE_SCHEMA_VERSION = 3;
+export const SQLITE_SCHEMA_VERSION = 4;
 
 export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
   toVersion: 1,
@@ -91,5 +91,18 @@ export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
     `ALTER TABLE botanical_photos ADD COLUMN next_transfer_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z';`,
     'ALTER TABLE botanical_photos ADD COLUMN last_transfer_error TEXT;',
     'CREATE INDEX IF NOT EXISTS idx_photos_transfer ON botanical_photos(transfer_status, next_transfer_at);',
+  ],
+}, {
+  toVersion: 4,
+  statements: [
+    `CREATE TABLE IF NOT EXISTS catalog_packages (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL, downloaded_at TEXT NOT NULL);`,
+    `CREATE TABLE IF NOT EXISTS catalog_species (id TEXT PRIMARY KEY NOT NULL, scientific_name TEXT NOT NULL,
+      genus TEXT NOT NULL, family TEXT NOT NULL, taxonomic_author TEXT NOT NULL, validation_status TEXT NOT NULL, version INTEGER NOT NULL,
+      payload TEXT NOT NULL);`,
+    `CREATE TABLE IF NOT EXISTS catalog_package_species (package_id TEXT NOT NULL, species_id TEXT NOT NULL,
+      PRIMARY KEY(package_id,species_id), FOREIGN KEY(package_id) REFERENCES catalog_packages(id) ON DELETE CASCADE,
+      FOREIGN KEY(species_id) REFERENCES catalog_species(id) ON DELETE CASCADE);`,
+    'CREATE INDEX IF NOT EXISTS idx_catalog_species_package ON catalog_package_species(package_id);',
+    'CREATE INDEX IF NOT EXISTS idx_catalog_species_name ON catalog_species(scientific_name);',
   ],
 }];

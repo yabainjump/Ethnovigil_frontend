@@ -54,6 +54,7 @@
         >}
       </div>
     </section>
+    @if(packages().length){<section class="filters"><h2>Catalogues hors ligne ciblés</h2><p>Choisissez uniquement les références utiles à votre terrain; le catalogue mondial n’est jamais copié automatiquement.</p>@for(item of packages();track item.id){<div class="package-row"><span><strong>{{item.name}}</strong><small>{{item.itemCount}} taxon(s) · version {{item.version}}</small></span><ion-button fill="outline" (click)="downloadPackage(item)">Télécharger</ion-button></div>}@if(packageMessage()){<p>{{packageMessage()}}</p>}</section>}
     @if(loading()){
     <div class="loading"><ion-spinner />Chargement…</div>
     }@else if(items().length===0){
@@ -87,6 +88,11 @@
         </div></a
       >}
     </section>
+    <nav class="pagination" aria-label="Pagination du catalogue">
+      <ion-button fill="outline" [disabled]="page<=1" (click)="load(page-1)">Précédent</ion-button>
+      <span>Page {{page}} / {{pages()}} · {{total()}} taxon(s)</span>
+      <ion-button fill="outline" [disabled]="page>=pages()" (click)="load(page+1)">Suivant</ion-button>
+    </nav>
     }
   </main></ion-content
 >

@@ -17,7 +17,10 @@
     </section>
     @if(auth.user()?.role==='admin'){
     <section>
-      <h2>Lancer un lot (10 maximum)</h2>
+      <h2>Préparer un lot progressif</h2>
+      <label>Source principale</label>
+      <select [(ngModel)]="source"><option value="federated">Fédérée (GBIF + enrichissements publics)</option><option value="gbif">GBIF ciblé</option></select>
+      <input type="file" accept=".csv,.json,text/csv,application/json" (change)="loadFile($event)" />
       <ion-textarea
         fill="outline"
         label="Noms scientifiques, un par ligne"
@@ -28,7 +31,10 @@
         >Collecter les candidats</ion-button
       >
     </section>
-    } @if(message()){
+    } @if(preview();as value){<section><h2>Prévisualisation</h2><p>{{value['unique']}} nom(s) unique(s), {{value['duplicates']}} doublon(s), environ {{value['estimatedMetadataBytes']}} octets de métadonnées. Validation humaine obligatoire.</p></section>}
+    <section><h2>Connecteurs</h2>@for(connector of connectors();track connector.id){<article><strong>{{connector.name}}</strong><p>{{connector.state}} · {{connector.mode}}</p><small>{{connector.bulkMethod}} {{connector.rightsNote}}</small></article>}</section>
+    <section><h2>Lots et progression</h2>@if(!jobs().length){<p>Aucun lot.</p>}@for(job of jobs();track job.id){<article><strong>{{job.source}} · {{job.status}}</strong><p>{{job.processed_count}} / {{job.total_count}} traité(s), {{job.error_count}} erreur(s)</p><div class="actions">@if(job.status==='queued'||job.status==='running'){<ion-button fill="outline" (click)="pause(job)">Pause</ion-button>}@if(job.status==='paused'||job.status==='failed'||job.status==='partial'){<ion-button fill="outline" (click)="resume(job)">Reprendre</ion-button>}</div></article>}</section>
+    @if(message()){
     <p class="message">{{message()}}</p>
     }@if(busy()){
     <div class="loading"><ion-spinner />Traitement…</div>
