@@ -39,6 +39,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/sync/sync.page').then((m) => m.SyncPage),
       },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile.page').then((m) => m.ProfilePage),
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
@@ -55,10 +60,12 @@ export const routes: Routes = [
       import('./features/auth/register.page').then((m) => m.RegisterPage),
   },
   {
-    path: 'profile',
+    path: 'profile/edit',
     canActivate: [authenticatedGuard],
     loadComponent: () =>
-      import('./features/profile/profile.page').then((m) => m.ProfilePage),
+      import('./features/profile/profile-edit.page').then(
+        (m) => m.ProfileEditPage,
+      ),
   },
   {
     path: 'plants/:id',

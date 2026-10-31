@@ -1,0 +1,238 @@
+:host {
+  --page-bg: #edfff8;
+  --soft: #e2f7ef;
+  --green: #08745c;
+  --ink: #14241f;
+}
+ion-toolbar {
+  --background: var(--page-bg);
+  --min-height: 68px;
+  padding-inline: 8px;
+}
+.toolbar-title {
+  display: flex;
+  flex-direction: column;
+}
+.toolbar-title strong {
+  font-size: 18px;
+}
+.toolbar-title small {
+  color: #547069;
+  font-size: 11px;
+}
+ion-toolbar ion-button {
+  --border-radius: 10px;
+  font-size: 12px;
+}
+.edit-shell {
+  width: min(100% - 28px, 760px);
+  margin: auto;
+  padding: 14px 0 42px;
+  color: var(--ink);
+}
+.identity-card,
+.form-card {
+  margin-bottom: 16px;
+  padding: 20px;
+  border: 1px solid #dceee8;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(0, 82, 61, 0.07);
+}
+.identity-card {
+  text-align: center;
+}
+.identity-card img,
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 110px;
+  height: 110px;
+  margin: auto;
+  border: 5px solid #dff5ec;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--green);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 800;
+}
+.identity-card h1 {
+  margin: 12px 0 2px;
+}
+.identity-card > p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 14px;
+  color: var(--green);
+}
+.photo-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.photo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.photo-button input {
+  display: none;
+}
+.identity-readonly {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #edf7f3;
+  text-align: left;
+}
+.identity-readonly > ion-icon {
+  color: var(--green);
+}
+.identity-readonly small {
+  display: block;
+  color: #60716b;
+  font-size: 9px;
+  font-weight: 800;
+}
+.identity-readonly strong {
+  font-size: 11px;
+}
+.identity-readonly span,
+.readonly-field span {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #d3eee4;
+  color: #58716a;
+  font-size: 9px;
+  font-weight: 800;
+}
+.form-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+  font-size: 20px;
+}
+.form-card h2 i {
+  width: 7px;
+  height: 22px;
+  border-radius: 9px;
+  background: var(--green);
+}
+label {
+  display: block;
+  margin: 13px 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #52645e;
+}
+ion-input[fill="solid"] {
+  --background: var(--soft);
+  --border-radius: 11px;
+  --padding-start: 13px;
+  min-height: 52px;
+}
+.grid.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.readonly-field,
+.ethics-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border-radius: 11px;
+  background: var(--soft);
+}
+.readonly-field span,
+.ethics-status span {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #c9eee0;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+}
+.ethics-status small {
+  display: block;
+  color: #61736d;
+}
+.ethics-status strong {
+  display: block;
+  margin-top: 4px;
+}
+.ethics p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #61736d;
+  font-size: 12px;
+}
+.save-bottom {
+  min-height: 52px;
+  --border-radius: 12px;
+  font-weight: 800;
+}
+.password-card {
+  margin-top: 18px;
+}
+.password-card ion-input {
+  margin-top: 10px;
+}
+.notice {
+  padding: 12px 15px;
+  border-radius: 12px;
+}
+.notice.success {
+  background: #dff5ec;
+  color: #176a55;
+}
+.notice.error {
+  background: #fdf2f2;
+  color: #a52f2b;
+}
+.edit-note {
+  padding: 12px;
+  text-align: center;
+  color: #6b7e77;
+  font-size: 11px;
+}
+@media (max-width: 560px) {
+  .grid.two {
+    grid-template-columns: 1fr;
+  }
+  .toolbar-title {
+    max-width: 140px;
+  }
+  .toolbar-title small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  ion-toolbar ion-button {
+    font-size: 10px;
+  }
+  .identity-readonly {
+    grid-template-columns: auto 1fr;
+  }
+  .identity-readonly span {
+    grid-column: 2;
+  }
+}

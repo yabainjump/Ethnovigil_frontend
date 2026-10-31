@@ -1,0 +1,199 @@
+<ion-header class="ion-no-border"
+  ><ion-toolbar
+    ><ion-back-button slot="start" defaultHref="/profile" text="" />
+    <div class="toolbar-title">
+      <strong>Modifier le profil</strong
+      ><small
+        >{{form.controls.academicTitle.value||'Profil scientifique et
+        terrain'}}</small
+      >
+    </div>
+    <ion-button slot="end" (click)="save()" [disabled]="saving()"
+      ><ion-icon slot="start" name="checkmark-outline" />Enregistrer</ion-button
+    ></ion-toolbar
+  ></ion-header
+>
+<ion-content
+  ><main class="edit-shell">
+    <section class="identity-card">
+      @if(photoPreview()){<img
+        [src]="photoPreview()"
+        alt="Photo de profil"
+      />}@else{<span class="avatar">{{initials()}}</span>}
+      <h1>
+        {{form.controls.givenName.value}} {{form.controls.familyName.value}}
+      </h1>
+      <p>
+        <ion-icon
+          name="shield-checkmark-outline"
+        />{{auth.profile()?.professionalStatus==='verified'?'Profil
+        professionnel vérifié':'Profil professionnel non vérifié'}}
+      </p>
+      <div class="photo-actions">
+        <label class="photo-button"
+          ><ion-icon name="camera-outline" />Prendre une photo<input
+            type="file"
+            accept="image/jpeg,image/png"
+            capture="user"
+            (change)="selectPhoto($event)" /></label
+        ><label class="photo-button"
+          ><ion-icon name="person-outline" />Importer une image<input
+            type="file"
+            accept="image/jpeg,image/png"
+            (change)="selectPhoto($event)"
+        /></label>
+      </div>
+      <div class="identity-readonly">
+        <ion-icon name="lock-closed-outline" />
+        <div>
+          <small>COMPTE ET ACCRÉDITATION</small
+          ><strong
+            >{{auth.user()?.phoneE164||auth.user()?.email||'Compte historique'}}
+            · {{verifiedAccreditation()?.referenceNumber||'non
+            vérifiée'}}</strong
+          >
+        </div>
+        <span>Lecture seule</span>
+      </div>
+    </section>
+    @if(message()){
+    <p class="notice success">{{message()}}</p>
+    }@if(error()){
+    <p class="notice error" role="alert">{{error()}}</p>
+    }
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <section class="form-card">
+        <h2><i></i>Identité et titre académique</h2>
+        <label>Titre et grade académique</label
+        ><ion-input fill="solid" formControlName="academicTitle"
+          ><ion-icon name="person-outline" slot="end"
+        /></ion-input>
+        <div class="grid two">
+          <div>
+            <label>Prénom *</label
+            ><ion-input fill="solid" formControlName="givenName" />
+          </div>
+          <div>
+            <label>Nom *</label
+            ><ion-input fill="solid" formControlName="familyName" />
+          </div>
+        </div>
+        <label>Institution de rattachement</label
+        ><ion-input fill="solid" formControlName="institution"
+          ><ion-icon name="business-outline" slot="end" /></ion-input
+        ><label>Département ou unité de recherche</label
+        ><ion-input fill="solid" formControlName="department" />
+      </section>
+      <section class="form-card">
+        <h2><i></i>Contacts terrain et sécurité</h2>
+        <label>GSM / téléphone de terrain</label>
+        <div class="readonly-field">
+          <strong>{{auth.user()?.phoneE164||'Non renseigné'}}</strong
+          ><span>Compte</span>
+        </div>
+        <label>Courriel institutionnel</label
+        ><ion-input
+          fill="solid"
+          type="email"
+          formControlName="professionalEmail"
+          ><ion-icon name="mail-outline" slot="end" /></ion-input
+        ><label>Contact d’urgence</label
+        ><ion-input
+          fill="solid"
+          type="tel"
+          formControlName="emergencyContact"
+        />
+      </section>
+      <section class="form-card">
+        <h2><i></i>Zones et compétences linguistiques</h2>
+        <label>Région principale d’enquête</label
+        ><ion-input fill="solid" formControlName="primaryRegion"
+          ><ion-icon name="map-outline" slot="end" /></ion-input
+        ><label
+          >Régions secondaires <small>(séparées par des virgules)</small></label
+        ><ion-input fill="solid" formControlName="secondaryRegions" /><label
+          >Langues officielles</label
+        ><ion-input fill="solid" formControlName="officialLanguages"
+          ><ion-icon name="language-outline" slot="end" /></ion-input
+        ><label>Langues vernaculaires de terrain</label
+        ><ion-input fill="solid" formControlName="localLanguages" /><label
+          >Domaines de compétence scientifique</label
+        ><ion-input fill="solid" formControlName="expertiseDomains" />
+      </section>
+      <section class="form-card ethics">
+        <h2><i></i>Protocole de Nagoya et éthique</h2>
+        @if(verifiedAccreditation();as accreditation){
+        <div class="ethics-status">
+          <div>
+            <small>Accréditation vérifiée</small
+            ><strong>{{accreditation.referenceNumber}}</strong>
+          </div>
+          <span>Actif</span>
+        </div>
+        }@else{
+        <div class="ethics-status">
+          <div>
+            <small>Accréditation</small
+            ><strong>Aucun justificatif vérifié</strong>
+          </div>
+          <span>À compléter</span>
+        </div>
+        }
+        <p>
+          <ion-icon name="lock-closed-outline" />Les décisions d’accréditation
+          et le statut professionnel ne sont pas modifiables depuis ce
+          formulaire.
+        </p>
+        <ion-button routerLink="/accreditations" fill="outline" expand="block"
+          >Gérer les justificatifs</ion-button
+        >
+      </section>
+      <ion-button
+        class="save-bottom"
+        type="submit"
+        expand="block"
+        [disabled]="saving()"
+        >@if(saving()){<ion-spinner />}@else{<ion-icon
+          name="save-outline"
+          slot="start"
+        />Enregistrer les modifications}</ion-button
+      ><ion-button
+        routerLink="/profile"
+        fill="clear"
+        color="medium"
+        expand="block"
+        >Annuler les modifications</ion-button
+      >
+    </form>
+    <form
+      class="form-card password-card"
+      [formGroup]="passwordForm"
+      (ngSubmit)="changePassword()"
+    >
+      <h2><i></i>Sécurité du compte</h2>
+      <ion-input
+        fill="solid"
+        type="password"
+        label="Mot de passe actuel"
+        labelPlacement="stacked"
+        formControlName="currentPassword"
+      /><ion-input
+        fill="solid"
+        type="password"
+        label="Nouveau mot de passe robuste"
+        labelPlacement="stacked"
+        formControlName="newPassword"
+      /><ion-button
+        type="submit"
+        fill="outline"
+        expand="block"
+        [disabled]="passwordForm.invalid||saving()"
+        >Modifier le mot de passe</ion-button
+      >
+    </form>
+    <p class="edit-note">
+      Les changements d’identité réglementaire et d’accréditation nécessitent
+      une validation administrative.
+    </p>
+  </main></ion-content
+>

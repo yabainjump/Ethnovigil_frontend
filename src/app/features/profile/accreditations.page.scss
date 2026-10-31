@@ -1,0 +1,85 @@
+:host {
+  --ion-background-color: #edfff8;
+}
+ion-toolbar {
+  --background: #edfff8;
+  --min-height: 68px;
+  padding-inline: 8px;
+}
+.toolbar-title {
+  display: flex;
+  flex-direction: column;
+  margin-left: 46px;
+}
+.toolbar-title strong {
+  font-size: 18px;
+}
+.toolbar-title small {
+  color: var(--ion-color-medium);
+}
+.profile-shell {
+  width: min(100% - 28px, 760px);
+  margin: auto;
+  padding: 18px 0 40px;
+}
+.profile-card {
+  margin-bottom: 16px;
+  padding: 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--app-shadow-level-1);
+}
+.profile-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.profile-card form {
+  display: grid;
+  gap: 12px;
+}
+ion-input[fill="solid"] {
+  --background: #e6f7f0;
+  --border-radius: 11px;
+  --padding-start: 13px;
+  min-height: 50px;
+}
+.photo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  background: #dff5ec;
+  color: var(--ion-color-primary-shade);
+  font-weight: 700;
+  cursor: pointer;
+}
+.photo-button input {
+  display: none;
+}
+.identity-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #edf7f3;
+}
+.notice {
+  padding: 12px 15px;
+  border-radius: 12px;
+}
+.notice.success {
+  background: #dff5ec;
+  color: #176a55;
+}
+@media (max-width: 560px) {
+  .toolbar-title {
+    margin-left: 0;
+  }
+}
