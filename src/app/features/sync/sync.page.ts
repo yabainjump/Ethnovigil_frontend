@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonHeader, IonIcon, IonInput, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cloudDoneOutline, cloudOfflineOutline, refreshOutline, warningOutline } from 'ionicons/icons';
@@ -9,7 +9,7 @@ import { AuthSessionService } from '../../core/services/auth-session.service';
 import { SyncEngineService } from '../../core/services/sync-engine.service';
 
 @Component({ selector: 'app-sync', templateUrl: './sync.page.html', styleUrl: './sync.page.scss',
-  imports: [ReactiveFormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, IonButton, IonIcon, IonSpinner] })
+  imports: [ReactiveFormsModule, RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, IonButton, IonIcon, IonSpinner] })
 export class SyncPage {
   readonly auth = inject(AuthSessionService); readonly sync = inject(SyncEngineService); private readonly config = inject(ApiConfigService); private readonly router=inject(Router);
   readonly apiForm = new FormGroup({ apiUrl: new FormControl(this.config.apiUrl(), { nonNullable: true, validators: [Validators.required] }) });

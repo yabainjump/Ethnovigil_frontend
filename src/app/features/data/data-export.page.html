@@ -1,0 +1,62 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/more" text="" /></ion-buttons><ion-title>Export et sauvegarde</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell data-page">
+  <section class="panel">
+    <p class="eyebrow">Exploitation scientifique</p>
+    <h1>Exporter en CSV</h1>
+    <p>Fichiers lisibles par Excel, calculés sur l’appareil et disponibles hors ligne. Les données de l’identité connectée sont seules exportées.</p>
+    <form [formGroup]="exportForm" (ngSubmit)="exportCsv()">
+      <app-choice-chips formControlName="datasets" label="Jeux de données" [options]="datasets" />
+      <ion-item><ion-label>Coordonnées GPS</ion-label>
+        <ion-select formControlName="coordinates">
+          <ion-select-option value="excluded">Exclues</ion-select-option>
+          <ion-select-option value="rounded">Arrondies (≈ 1 km)</ion-select-option>
+          <ion-select-option value="exact">Exactes</ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item><ion-toggle formControlName="includeRespondentAliases">Inclure les pseudonymes des répondants</ion-toggle></ion-item>
+      <ion-button type="submit" expand="block" [disabled]="!exportForm.controls.datasets.value.length || busy() !== ''">
+        @if (busy() === 'export') { <ion-spinner /> } @else { Exporter }
+      </ion-button>
+    </form>
+    @if (exported().length) {
+      <ul class="results" aria-live="polite">
+        @for (file of exported(); track file.filename) { <li><strong>{{ file.filename }}</strong> · {{ file.rowCount }} ligne(s) · {{ file.location }}</li> }
+      </ul>
+    }
+    <p class="notice">Un fichier exporté n’est plus protégé par le chiffrement de l’application : conservez-le dans un espace sécurisé et ne le partagez qu’avec l’équipe autorisée.</p>
+  </section>
+
+  <section class="panel">
+    <p class="eyebrow">Protection des données de terrain</p>
+    <h1>Sauvegarde chiffrée</h1>
+    <p>Copie chiffrée des enquêtes et observations (manifestations comprises), sans les fichiers photo. La phrase secrète n’est enregistrée nulle part : si elle est perdue, la sauvegarde est illisible.</p>
+    <form [formGroup]="backupForm" (ngSubmit)="backup()">
+      <app-field-label label="Phrase secrète ({{ minPassphrase }} caractères minimum)"><ion-input type="password" formControlName="passphrase" fill="outline" autocomplete="new-password" /></app-field-label>
+      @if (backupForm.controls.passphrase.touched && backupForm.controls.passphrase.invalid) { <small class="error">Au moins {{ minPassphrase }} caractères.</small> }
+      <app-field-label label="Confirmation"><ion-input type="password" formControlName="confirmation" fill="outline" autocomplete="new-password" /></app-field-label>
+      @if (passphraseMismatch) { <small class="error">Les deux saisies diffèrent.</small> }
+      <ion-button type="submit" expand="block" [disabled]="busy() !== ''">
+        @if (busy() === 'backup') { <ion-spinner /> } @else { Créer la sauvegarde }
+      </ion-button>
+    </form>
+    @if (backupResult()) { <p class="success" aria-live="polite">{{ backupResult() }}</p> }
+  </section>
+
+  <section class="panel">
+    <p class="eyebrow">Récupération</p>
+    <h1>Restaurer une sauvegarde</h1>
+    <p>La restauration ajoute uniquement les fiches absentes de l’appareil : aucune donnée existante n’est remplacée. Synchronisez avant de restaurer lorsque c’est possible.</p>
+    <form [formGroup]="restoreForm" (ngSubmit)="restore()">
+      <label class="file-input">Fichier de sauvegarde (.evbackup)<input type="file" accept=".evbackup,application/json,application/octet-stream" (change)="selectRestoreFile($event)" /></label>
+      <app-field-label label="Phrase secrète"><ion-input type="password" formControlName="passphrase" fill="outline" autocomplete="current-password" /></app-field-label>
+      <ion-button type="submit" expand="block" fill="outline" [disabled]="busy() !== ''">
+        @if (busy() === 'restore') { <ion-spinner /> } @else { Restaurer }
+      </ion-button>
+    </form>
+    @if (restoreResult(); as report) {
+      <p class="success" aria-live="polite">{{ report.surveysRestored }} enquête(s) et {{ report.observationsRestored }} observation(s) restaurées · {{ report.skippedExisting }} déjà présente(s) · {{ report.failed }} non restaurée(s).</p>
+    }
+  </section>
+
+  @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }
+</main></ion-content>

@@ -1,5 +1,5 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import type { BotanicalObservation, BotanicalPhoto } from '../models/observation.model';
+import type { AdverseEvent, BotanicalObservation, BotanicalPhoto } from '../models/observation.model';
 import type { Survey } from '../models/survey.model';
 import { DATABASE_NAME, DATABASE_VERSION, IndexedDbEthnobotanyRepository } from './indexed-db-ethnobotany.repository';
 
@@ -21,6 +21,29 @@ describe('IndexedDbEthnobotanyRepository', () => {
     await repository.addPhoto(photo, new Blob([new Uint8Array([1, 2, 3]).buffer])); await repository.addPhoto(secondPhoto, new Blob([new Uint8Array([4, 5, 6]).buffer])); await repository.close();
     const reopened = new IndexedDbEthnobotanyRepository(); const hydrated = await reopened.findObservationById(first.id); expect(hydrated?.uses).toHaveLength(1); expect(hydrated?.sources).toHaveLength(1); expect(hydrated?.location?.latitude).toBe(5.4); expect(hydrated?.photos).toHaveLength(2);
     expect(await reopened.readPhoto(photo.id)).toBeDefined(); expect(await reopened.readPhoto(secondPhoto.id)).toBeDefined(); expect((await reopened.findSurveyById(survey.id))?.observationCount).toBe(2); await reopened.close();
+  });
+  it('persists reported manifestations inside the observation and counts them on the dashboard', async () => {
+    const repository = new IndexedDbEthnobotanyRepository(); const survey = makeSurvey(); await repository.createSurvey(survey);
+    const observation = makeObservation(survey.id, 'Kinkéliba'); observation.plantOrigins = ['purchased'];
+    observation.adverseEvents = [makeEvent(observation.id, observation.uses[0].id, 'mal au ventre'), makeEvent(observation.id, null, 'ça gratte')];
+    await repository.createObservation(observation); await repository.close();
+    const reopened = new IndexedDbEthnobotanyRepository(); const hydrated = await reopened.findObservationById(observation.id);
+    expect(hydrated?.adverseEvents.map((item) => item.reportedTerm)).toEqual(['mal au ventre', 'ça gratte']);
+    expect(hydrated?.adverseEvents[0].relatedUseId).toBe(observation.uses[0].id); expect(hydrated?.plantOrigins).toEqual(['purchased']);
+    expect((await reopened.getDashboardStatistics()).adverseEventCount).toBe(2);
+    await reopened.updateObservation({ ...hydrated!, adverseEvents: [], revision: 2 });
+    expect((await reopened.findObservationById(observation.id))?.adverseEvents).toEqual([]); await reopened.close();
+  });
+  it('reads observations stored before J5 with neutral structured defaults', async () => {
+    const repository = new IndexedDbEthnobotanyRepository(); const survey = makeSurvey(); await repository.createSurvey(survey);
+    const observation = makeObservation(survey.id, 'Ancienne fiche') as unknown as Record<string, unknown>;
+    delete observation['plantOrigins']; delete observation['adverseEvents'];
+    const legacyUse = { ...(observation['uses'] as Array<Record<string, unknown>>)[0] }; for (const key of ['plantParts', 'preparationMethods', 'administrationRoutes', 'doseStatus']) delete legacyUse[key];
+    observation['uses'] = [legacyUse];
+    await repository.createObservation(observation as unknown as BotanicalObservation);
+    const hydrated = await repository.findObservationById(String(observation['id']));
+    expect(hydrated?.adverseEvents).toEqual([]); expect(hydrated?.plantOrigins).toEqual([]);
+    expect(hydrated?.uses[0]).toMatchObject({ plantParts: [], doseStatus: 'not-asked', reportedPreparation: 'infusion' }); await repository.close();
   });
   it('migrates the legacy store additively and keeps it readable', async () => {
     await seedLegacy(); const repository = new IndexedDbEthnobotanyRepository(); const surveys = await repository.listSurveys();
@@ -82,7 +105,8 @@ describe('IndexedDbEthnobotanyRepository', () => {
 });
 
 function makeSurvey(): Survey { const now = new Date().toISOString(); return { id: crypto.randomUUID(), code: `ENQ-${crypto.randomUUID()}`, title: 'Inventaire', investigatorName: 'Enquêteur 1', createdAt: now, updatedAt: now, region: 'Ouest', department: 'Mifi', subdivision: 'Bafoussam', locality: 'Village', objective: '', generalNotes: '', status: 'draft', observationCount: 0, revision: 1, syncStatus: 'local-only' }; }
-function makeObservation(surveyId:string,localName:string):BotanicalObservation{const now=new Date().toISOString(),id=crypto.randomUUID();return{id,surveyId,createdAt:now,updatedAt:now,localName,localNameLanguage:'',presumedScientificName:'',botanicalFamily:'',otherLocalNames:[],identificationCertainty:'unknown',identificationStatus:'unknown',identificationNotes:'',lifeForm:'tree',generalDescription:'',leavesDescription:'',flowersDescription:'',fruitsDescription:'',barkOrStemDescription:'',rootsDescription:'',observedHabitat:'',plantCondition:'',additionalNotes:'',revision:1,syncStatus:'local-only',uses:[{id:crypto.randomUUID(),observationId:id,category:'médicinal',reportedIndication:'déclarée',plantPart:'feuille',reportedPreparation:'infusion',reportedAdministration:'orale',reportedFrequency:'',reportedPrecautions:'',notes:''}],sources:[{id:crypto.randomUUID(),observationId:id,type:'interview',respondentAlias:'R-01',collectedAt:now,consent:'obtained',provenanceNotes:''}],location:{observationId:id,latitude:5.4,longitude:10.4,capturedAt:now,acquisitionMode:'manual',notes:''},photos:[]};}
+function makeObservation(surveyId:string,localName:string):BotanicalObservation{const now=new Date().toISOString(),id=crypto.randomUUID();return{id,surveyId,createdAt:now,updatedAt:now,localName,localNameLanguage:'',presumedScientificName:'',botanicalFamily:'',otherLocalNames:[],identificationCertainty:'unknown',identificationStatus:'unknown',identificationNotes:'',lifeForm:'tree',generalDescription:'',leavesDescription:'',flowersDescription:'',fruitsDescription:'',barkOrStemDescription:'',rootsDescription:'',observedHabitat:'',plantCondition:'',additionalNotes:'',revision:1,syncStatus:'local-only',uses:[{id:crypto.randomUUID(),observationId:id,category:'médicinal',reportedIndication:'déclarée',plantPart:'feuille',reportedPreparation:'infusion',reportedAdministration:'orale',reportedFrequency:'',reportedPrecautions:'',notes:'',plantParts:[],preparationMethods:[],administrationRoutes:[],plantQuantity:'',preparedQuantity:'',administeredQuantity:'',useDuration:'',doseStatus:'not-asked'}],sources:[{id:crypto.randomUUID(),observationId:id,type:'interview',respondentAlias:'R-01',collectedAt:now,consent:'obtained',provenanceNotes:''}],location:{observationId:id,latitude:5.4,longitude:10.4,capturedAt:now,acquisitionMode:'manual',notes:''},photos:[],plantOrigins:[],adverseEvents:[]};}
+function makeEvent(observationId:string,relatedUseId:string|null,reportedTerm:string):AdverseEvent{return{id:crypto.randomUUID(),observationId,relatedUseId,reportedTerm,bodySystem:'digestive',onsetPeriod:'',onsetDelay:'',duration:'',perceivedIntensity:'',evolution:'unknown',plantContinuation:'unknown',rechallenge:'unknown',severity:'unknown',consequences:[],consequenceNotes:'',concomitantStatus:'unknown',concomitantProducts:[],otherFactors:'',notes:''};}
 function seedLegacy():Promise<void>{return new Promise((resolve,reject)=>{const open=indexedDB.open(DATABASE_NAME,1);open.onupgradeneeded=()=>open.result.createObjectStore('survey-drafts',{keyPath:'id'});open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result;const tx=db.transaction('survey-drafts','readwrite');tx.objectStore('survey-drafts').add({id:'ENQ-2026-OLD',createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-02T00:00:00.000Z',localPlantName:'Kinkéliba',locality:'Bafoussam',notes:'Paroles conservées',status:'draft'});tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>reject(tx.error);};});}
 function openCurrent():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const open=indexedDB.open(DATABASE_NAME,DATABASE_VERSION);open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});}
 function request<T>(value:IDBRequest<T>):Promise<T>{return new Promise((resolve,reject)=>{value.onsuccess=()=>resolve(value.result);value.onerror=()=>reject(value.error);});}

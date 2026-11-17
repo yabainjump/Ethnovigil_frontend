@@ -75,10 +75,10 @@
           <span><strong>{{ store.statistics().observationCount }}</strong><small>Observations</small></span>
           <em>Fiches botaniques locales</em>
         </article>
-        <article class="stat-card" [class.warning]="store.statistics().draftSurveyCount > 0">
-          <span class="stat-icon sync"><ion-icon name="cloud-done-outline" /></span>
-          <span><strong>{{ store.statistics().draftSurveyCount }}</strong><small>Brouillons</small></span>
-          <em>À compléter sur le terrain</em>
+        <article class="stat-card warning">
+          <span class="stat-icon sync"><ion-icon name="alert-circle-outline" /></span>
+          <span><strong>{{ store.statistics().adverseEventCount }}</strong><small>Manifestations rapportées</small></span>
+          <em>Déclaratives, sans causalité établie</em>
         </article>
       </div>
     </section>

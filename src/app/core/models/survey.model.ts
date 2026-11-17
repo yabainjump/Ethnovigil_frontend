@@ -39,4 +39,5 @@ export interface DashboardStatistics {
   draftSurveyCount: number;
   observationCount: number;
   distinctPlantCount: number;
+  adverseEventCount: number;
 }

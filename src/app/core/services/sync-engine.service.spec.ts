@@ -49,7 +49,10 @@ describe('SyncEngineService', () => {
       uses: [{ id: crypto.randomUUID(), observationId, category: 'medicinal' }],
       sources: [{ id: crypto.randomUUID(), observationId, type: 'direct-observation' }],
       location: { observationId, latitude: 3.8, longitude: 11.5 },
+      adverseEvents: [{ id: crypto.randomUUID(), observationId, reportedTerm: 'vertiges', concomitantProducts: [] }],
     });
+    expect(payload['adverseEvents']).toEqual([expect.objectContaining({ reportedTerm: 'vertiges' })]);
+    expect(payload['adverseEvents']).toEqual([expect.not.objectContaining({ observationId })]);
     expect(payload['uses']).toEqual([expect.not.objectContaining({ observationId })]);
     expect(payload['sources']).toEqual([expect.not.objectContaining({ observationId })]);
     expect(payload['location']).toEqual(expect.not.objectContaining({ observationId }));

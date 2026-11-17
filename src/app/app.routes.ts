@@ -92,6 +92,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'data-export',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/data/data-export.page').then((m) => m.DataExportPage),
+  },
+  {
     path: 'surveys/new',
     canActivate: [authenticatedGuard],
     loadComponent: () =>

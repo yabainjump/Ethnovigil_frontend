@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ETHNOBOTANY_REPOSITORY } from '../data/ethnobotany.repository';
-import type { BotanicalObservation, ObservationInput } from '../models/observation.model';
+import type { AdverseEvent, BotanicalObservation, ObservationInput } from '../models/observation.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyInput, SurveyStatus } from '../models/survey.model';
 import { SyncTriggerService } from './sync-engine.service';
 
@@ -11,7 +11,7 @@ export class SurveyStoreService {
   readonly repository = inject(ETHNOBOTANY_REPOSITORY);
   private readonly syncTrigger = inject(SyncTriggerService);
   private readonly surveysState = signal<Survey[]>([]);
-  private readonly statisticsState = signal<DashboardStatistics>({ surveyCount: 0, completedSurveyCount: 0, draftSurveyCount: 0, observationCount: 0, distinctPlantCount: 0 });
+  private readonly statisticsState = signal<DashboardStatistics>({ surveyCount: 0, completedSurveyCount: 0, draftSurveyCount: 0, observationCount: 0, distinctPlantCount: 0, adverseEventCount: 0 });
   private readonly loadingState = signal(false);
   private readonly errorState = signal<string | null>(null);
   readonly surveys = this.surveysState.asReadonly();
@@ -71,11 +71,14 @@ export class SurveyStoreService {
   async saveObservation(input: ObservationInput, existing?: BotanicalObservation): Promise<BotanicalObservation> {
     const now = new Date().toISOString();
     const id = existing?.id ?? crypto.randomUUID();
+    // Un identifiant porté par le formulaire reste stable même si un usage précédent est retiré.
+    const uses = input.uses.map((item, index) => ({ ...item, id: item.id ?? existing?.uses[index]?.id ?? crypto.randomUUID(), observationId: id }));
     const observation: BotanicalObservation = {
       ...input, id, createdAt: existing?.createdAt ?? now, updatedAt: now, revision: (existing?.revision ?? 0) + 1,
       syncStatus: existing?.syncStatus ?? 'local-only', photos: existing?.photos ?? [],
       location: input.location ? { ...input.location, observationId: id } : undefined,
-      uses: input.uses.map((item, index) => ({ ...item, id: existing?.uses[index]?.id ?? crypto.randomUUID(), observationId: id })),
+      uses,
+      adverseEvents: consistentAdverseEvents(input.adverseEvents, new Set(uses.map((item) => item.id)), id),
       sources: input.sources.map((item, index) => ({ ...item, id: existing?.sources[index]?.id ?? crypto.randomUUID(), observationId: id })),
     };
     existing ? await this.repository.updateObservation(observation) : await this.repository.createObservation(observation);
@@ -93,4 +96,19 @@ function cleanSurveyInput(input: SurveyInput): SurveyInput {
     title: input.title.trim(), investigatorName: input.investigatorName.trim(), region: input.region.trim(), department: input.department.trim(),
     subdivision: input.subdivision.trim(), locality: input.locality.trim(), objective: input.objective.trim(), generalNotes: input.generalNotes.trim(),
   };
+}
+
+/**
+ * Applique localement les règles de cohérence vérifiées par l'API (ADR-0019), afin qu'une
+ * opération d'outbox ne soit jamais rejetée pour une référence ou une combinaison impossible.
+ */
+export function consistentAdverseEvents(events: ObservationInput['adverseEvents'], useIds: Set<string>, observationId: string): AdverseEvent[] {
+  return events.filter((item) => item.reportedTerm.trim()).map((item) => {
+    const consequences = item.consequences.includes('none') && item.consequences.length > 1 ? item.consequences.filter((value) => value !== 'none') : item.consequences;
+    return {
+      ...item, id: item.id ?? crypto.randomUUID(), observationId, reportedTerm: item.reportedTerm.trim(), consequences,
+      relatedUseId: item.relatedUseId && useIds.has(item.relatedUseId) ? item.relatedUseId : null,
+      concomitantProducts: item.concomitantStatus === 'reported' ? item.concomitantProducts.filter((product) => product.name.trim()) : [],
+    };
+  });
 }

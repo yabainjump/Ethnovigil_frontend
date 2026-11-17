@@ -1,5 +1,5 @@
 import { Injectable, type OnDestroy } from '@angular/core';
-import type { BotanicalObservation, BotanicalPhoto, EthnobotanicalUse, InformationSource, ObservationLocation } from '../models/observation.model';
+import { normalizeObservationAggregate, type BotanicalObservation, type BotanicalPhoto, type EthnobotanicalUse, type InformationSource, type ObservationLocation } from '../models/observation.model';
 import type { LegacySurveyDraft } from '../models/survey-draft.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyStatus } from '../models/survey.model';
 import type { EthnobotanyRepository } from './ethnobotany.repository';
@@ -250,6 +250,7 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
       draftSurveyCount: surveys.filter((item) => item.status === 'draft').length,
       observationCount: observations.length,
       distinctPlantCount: identifiedPlants.size,
+      adverseEventCount: observations.reduce((total, item) => total + (Array.isArray(item.adverseEvents) ? item.adverseEvents.length : 0), 0),
     };
   }
 
@@ -344,7 +345,7 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
       this.getByKey<ObservationLocation>(STORES.locations, row.id),
       this.getAllByIndex<BotanicalPhoto>(STORES.photos, 'observationId', row.id),
     ]);
-    return { ...row, uses, sources, location, photos: photos.map(normalizePhoto).filter((photo) => photo.deletionState === 'active') };
+    return normalizeObservationAggregate({ ...row, uses, sources, location, photos: photos.map(normalizePhoto).filter((photo) => photo.deletionState === 'active') });
   }
 
   private async updatePhotoTransfer(id: string, changes: Partial<BotanicalPhoto>): Promise<void> {
@@ -530,7 +531,7 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
         botanicalFamily: '', otherLocalNames: [], identificationCertainty: 'unknown', identificationStatus: 'unknown', identificationNotes: '',
         lifeForm: 'unknown', generalDescription: '', leavesDescription: '', flowersDescription: '', fruitsDescription: '', barkOrStemDescription: '',
         rootsDescription: '', observedHabitat: '', plantCondition: '', additionalNotes: cleanText(legacy.notes), revision: 1,
-        syncStatus: 'local-only', uses: [], sources: [], photos: [], legacyId: legacy.id,
+        syncStatus: 'local-only', uses: [], sources: [], photos: [], plantOrigins: [], adverseEvents: [], legacyId: legacy.id,
       };
       const source: InformationSource = {
         id: sourceId, observationId, type: 'other', respondentAlias: '', collectedAt: timestamp,
@@ -561,8 +562,8 @@ function normalizePhoto(photo: BotanicalPhoto): BotanicalPhoto {
 }
 function normalizeRemoteObservation(snapshot: Record<string, unknown>, id: string, revision: number, ownerId: string): BotanicalObservation {
   const raw = snapshot as unknown as BotanicalObservation;
-  return { ...raw, id, revision, serverRevision: revision, syncStatus: 'synced', syncOwnerId: ownerId, photos: [],
+  return normalizeObservationAggregate({ ...raw, id, revision, serverRevision: revision, syncStatus: 'synced', syncOwnerId: ownerId, photos: [],
     uses: (raw.uses ?? []).map((item) => ({ ...item, observationId: id })),
     sources: (raw.sources ?? []).map((item) => ({ ...item, observationId: id })),
-    location: raw.location ? { ...raw.location, observationId: id } : undefined };
+    location: raw.location ? { ...raw.location, observationId: id } : undefined });
 }

@@ -138,6 +138,7 @@ export function syncWirePayload(entityType: 'survey' | 'observation', payload: R
     ...payload,
     uses: withoutObservationIds(payload['uses']),
     sources: withoutObservationIds(payload['sources']),
+    ...(Array.isArray(payload['adverseEvents']) ? { adverseEvents: withoutObservationIds(payload['adverseEvents']) } : {}),
     ...(isRecord(payload['location']) ? { location: withoutObservationId(payload['location']) } : {}),
   };
 }

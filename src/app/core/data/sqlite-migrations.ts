@@ -1,7 +1,7 @@
 import type { capSQLiteVersionUpgrade } from '@capacitor-community/sqlite';
 
 export const SQLITE_DATABASE_NAME = 'ethnovigil';
-export const SQLITE_SCHEMA_VERSION = 4;
+export const SQLITE_SCHEMA_VERSION = 5;
 
 export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
   toVersion: 1,
@@ -104,5 +104,28 @@ export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
       FOREIGN KEY(species_id) REFERENCES catalog_species(id) ON DELETE CASCADE);`,
     'CREATE INDEX IF NOT EXISTS idx_catalog_species_package ON catalog_package_species(package_id);',
     'CREATE INDEX IF NOT EXISTS idx_catalog_species_name ON catalog_species(scientific_name);',
+  ],
+}, {
+  // J5/J5.1 (ADR-0019) : migration additive, aucune donnée existante n'est réécrite.
+  toVersion: 5,
+  statements: [
+    `ALTER TABLE observations ADD COLUMN plant_origins TEXT NOT NULL DEFAULT '[]';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN plant_parts TEXT NOT NULL DEFAULT '[]';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN preparation_methods TEXT NOT NULL DEFAULT '[]';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN administration_routes TEXT NOT NULL DEFAULT '[]';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN plant_quantity TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN prepared_quantity TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN administered_quantity TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN use_duration TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN dose_status TEXT NOT NULL DEFAULT 'not-asked';`,
+    `CREATE TABLE IF NOT EXISTS adverse_events (
+      id TEXT PRIMARY KEY NOT NULL, observation_id TEXT NOT NULL, related_use_id TEXT, reported_term TEXT NOT NULL CHECK(TRIM(reported_term) <> ''),
+      body_system TEXT NOT NULL, onset_period TEXT NOT NULL, onset_delay TEXT NOT NULL, duration TEXT NOT NULL, perceived_intensity TEXT NOT NULL,
+      evolution TEXT NOT NULL, plant_continuation TEXT NOT NULL, rechallenge TEXT NOT NULL, severity TEXT NOT NULL CHECK(severity IN ('mild','moderate','severe','unknown')),
+      consequences TEXT NOT NULL, consequence_notes TEXT NOT NULL, concomitant_status TEXT NOT NULL CHECK(concomitant_status IN ('none','reported','unknown')),
+      concomitant_products TEXT NOT NULL, other_factors TEXT NOT NULL, notes TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (observation_id) REFERENCES observations(id) ON DELETE CASCADE
+    );`,
+    'CREATE INDEX IF NOT EXISTS idx_adverse_events_observation ON adverse_events(observation_id, position);',
   ],
 }];

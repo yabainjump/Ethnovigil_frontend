@@ -48,6 +48,30 @@ describe('SqliteEthnobotanyRepository transactions', () => {
     expect(statements.some((statement) => statement.includes('botanical_photos'))).toBe(false);
   });
 
+  it('persists reported adverse manifestations with explicit columns and replaces them on update', async () => {
+    const statements: Array<{ sql: string; values: unknown[] }> = [];
+    const database = {
+      beginTransaction: async () => undefined, commitTransaction: async () => undefined, rollbackTransaction: async () => undefined,
+      query: async () => ({ values: [] }),
+      run: async (sql: string, values: unknown[] = []) => { statements.push({ sql, values }); return { changes: { changes: 1 } }; },
+    } as unknown as SQLiteDBConnection;
+    const repository = Object.create(SqliteEthnobotanyRepository.prototype) as SqliteEthnobotanyRepository;
+    (repository as unknown as { databasePromise: Promise<SQLiteDBConnection> }).databasePromise = Promise.resolve(database);
+    const observation = makeObservation();
+    observation.adverseEvents = [{ id: 'event-id', observationId: 'observation-id', relatedUseId: 'use-id', reportedTerm: '« mal au ventre »', bodySystem: 'digestive',
+      onsetPeriod: '', onsetDelay: '2 h', duration: '', perceivedIntensity: '', evolution: 'resolved', plantContinuation: 'stopped', rechallenge: 'unknown', severity: 'mild',
+      consequences: ['plant-stopped'], consequenceNotes: '', concomitantStatus: 'none', concomitantProducts: [], otherFactors: '', notes: '' }];
+
+    await repository.updateObservation(observation);
+
+    const eventInsert = statements.find((item) => item.sql.includes('INSERT INTO adverse_events'));
+    expect(eventInsert?.values).toEqual(expect.arrayContaining(['event-id', 'observation-id', 'use-id', '« mal au ventre »', 'mild', '["plant-stopped"]', 0]));
+    expect(statements.findIndex((item) => item.sql.startsWith('DELETE FROM adverse_events'))).toBeLessThan(statements.indexOf(eventInsert!));
+    const useInsert = statements.find((item) => item.sql.includes('INSERT INTO ethnobotanical_uses ('));
+    expect(useInsert?.values).toEqual(expect.arrayContaining(['["leaf"]', '["decoction"]', '["oral"]', 'not-asked']));
+    expect(statements.find((item) => item.sql.includes('UPDATE observations SET'))?.values).toContain('["wild"]');
+  });
+
   it('writes the observation and its outbox operation in the same transaction', async () => {
     const events: string[] = []; const statements: string[] = [];
     const database = {
@@ -73,9 +97,10 @@ function makeObservation(): BotanicalObservation {
     identificationCertainty: 'unknown', identificationStatus: 'unknown', identificationNotes: '', lifeForm: 'unknown',
     generalDescription: '', leavesDescription: '', flowersDescription: '', fruitsDescription: '', barkOrStemDescription: '',
     rootsDescription: '', observedHabitat: '', plantCondition: '', additionalNotes: '', revision: 1, syncStatus: 'pending',
-    uses: [{ id: 'use-id', observationId: 'observation-id', category: '', reportedIndication: '', plantPart: '', reportedPreparation: '', reportedAdministration: '', reportedFrequency: '', reportedPrecautions: '', notes: '' }],
+    uses: [{ id: 'use-id', observationId: 'observation-id', category: '', reportedIndication: '', plantPart: '', reportedPreparation: '', reportedAdministration: '', reportedFrequency: '', reportedPrecautions: '', notes: '',
+      plantParts: ['leaf'], preparationMethods: ['decoction'], administrationRoutes: ['oral'], plantQuantity: '', preparedQuantity: '', administeredQuantity: '', useDuration: '', doseStatus: 'not-asked' }],
     sources: [{ id: 'source-id', observationId: 'observation-id', type: 'direct-observation', respondentAlias: '', collectedAt: now, consent: 'not-applicable', provenanceNotes: '' }],
     location: { observationId: 'observation-id', latitude: 0, longitude: 0, capturedAt: now, acquisitionMode: 'manual', notes: '' },
-    photos: [],
+    photos: [], plantOrigins: ['wild'], adverseEvents: [],
   };
 }

@@ -21,6 +21,10 @@
     </div>
   </section>
 
+  <section class="panel"><h2>Export et sauvegarde</h2><p>Exporter les données en CSV pour l’analyse, ou créer une sauvegarde chiffrée des fiches de terrain.</p>
+    <ion-button routerLink="/data-export" expand="block" fill="outline">Ouvrir l’export et la sauvegarde</ion-button>
+  </section>
+
   @if(sync.lastError()){<p class="message error"><ion-icon name="warning-outline" />{{sync.lastError()}}</p>}
   @if(auth.error()){<p class="message error"><ion-icon name="warning-outline" />{{auth.error()}}</p>}
 

@@ -9,7 +9,7 @@ describe('SurveyStoreService', () => {
     let persisted: Survey | undefined;
     let createCount = 0;
     let failRefresh = true;
-    const statistics: DashboardStatistics = { surveyCount: 1, completedSurveyCount: 0, draftSurveyCount: 1, observationCount: 0, distinctPlantCount: 0 };
+    const statistics: DashboardStatistics = { surveyCount: 1, completedSurveyCount: 0, draftSurveyCount: 1, observationCount: 0, distinctPlantCount: 0, adverseEventCount: 0 };
     const repository = {
       findSurveyById: async () => persisted,
       createSurvey: async (survey: Survey) => { createCount += 1; persisted = survey; },
