@@ -1,8 +1,8 @@
 :host {
-  --page-bg: #edfff8;
-  --soft: #e2f7ef;
-  --green: #08745c;
-  --ink: #14241f;
+  --page-bg: #ebfef6;
+  --soft: #dff2ea;
+  --green: #006851;
+  --ink: #0f1e1a;
 }
 ion-toolbar {
   --background: var(--page-bg);
@@ -215,9 +215,6 @@ ion-input[fill="solid"] {
   font-size: 11px;
 }
 @media (max-width: 560px) {
-  .grid.two {
-    grid-template-columns: 1fr;
-  }
   .toolbar-title {
     max-width: 140px;
   }
@@ -236,3 +233,4 @@ ion-input[fill="solid"] {
     grid-column: 2;
   }
 }
+@media (max-width: 340px) { .grid.two { grid-template-columns: 1fr; } }

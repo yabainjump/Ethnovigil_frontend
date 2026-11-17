@@ -1,5 +1,158 @@
-<app-header /><ion-content><main class="page-shell">
-<section class="welcome-block"><p class="eyebrow">COLLECTE SCIENTIFIQUE DE TERRAIN</p><h1>Bonjour{{auth.user()?.displayName?', '+auth.user()?.displayName:''}}</h1><p>De l’observation à la connaissance scientifique.</p><div class="api-state" [class.unavailable]="apiHealth.state()==='unavailable'">@if(apiHealth.state()==='checking'){<ion-spinner /> Vérification de l’API…}@else if(apiHealth.state()==='available'){<ion-icon name="checkmark-circle-outline" /> API disponible}@else{<ion-icon name="alert-circle-outline" /> API indisponible — collecte locale active}</div><ion-button routerLink="/surveys/new" expand="block"><ion-icon name="add-outline" slot="start" />Nouvelle enquête</ion-button></section>
-@if(store.error()){<div class="data-error" role="alert"><ion-icon name="alert-circle-outline" />{{store.error()}}</div>}
-<section><div class="section-heading"><div><p class="eyebrow">APERÇU LOCAL</p><h2>Indicateurs de surveillance</h2></div></div><div class="stats-grid"><article class="stat-card"><ion-icon name="clipboard-outline" /><strong>{{store.statistics().surveyCount}}</strong><span>Enquêtes réalisées</span><small>{{store.statistics().draftSurveyCount}} brouillon(s)</small></article><article class="stat-card"><ion-icon name="leaf-outline" /><strong>{{store.statistics().distinctPlantCount}}</strong><span>Taxons confirmés</span><small>Selon les identifications locales confirmées</small></article><article class="stat-card"><ion-icon name="checkmark-circle-outline" /><strong>{{store.statistics().observationCount}}</strong><span>Observations</span></article><article class="stat-card" [class.warning]="sync.summary().pending"><ion-icon name="alert-circle-outline" /><strong>{{sync.summary().pending}}</strong><span>Opérations en attente</span><small>Alertes de vigilance : module non encore disponible</small></article></div></section>
-<section><div class="section-heading"><h2>Activités récentes</h2><a routerLink="/surveys">Tout voir <ion-icon name="arrow-forward-outline" /></a></div>@if(store.loading()){<div class="loading"><ion-spinner /> Lecture…</div>}@else if(store.recentSurveys().length===0){<div class="empty-card"><h3>Aucune collecte enregistrée</h3></div>}@else{<div class="activity-list">@for(item of store.recentSurveys();track item.id){<a class="activity-card" [routerLink]="['/surveys',item.id]"><span class="plant-avatar"><ion-icon name="leaf-outline" /></span><span class="activity-copy"><strong>{{item.title}}</strong><small>{{item.code}} · {{item.updatedAt|date:'dd/MM/yyyy à HH:mm'}}</small></span><span class="status-badge">{{item.status}}</span></a>}</div>}</section></main></ion-content>
+<app-header subtitle="Accueil" />
+<ion-content>
+  <main class="page-shell dashboard-page">
+    <section class="welcome" aria-labelledby="dashboard-title">
+      <div>
+        <p class="eyebrow">TABLEAU DE BORD TERRAIN</p>
+        <h1 id="dashboard-title">Bonjour, {{ greetingName() }} <span aria-hidden="true">👋</span></h1>
+        <p class="location"><ion-icon name="location-outline" />{{ locationLabel() }}</p>
+      </div>
+    </section>
+
+    <div
+      class="field-status"
+      [class.offline]="!connectivity.online() || apiHealth.state() === 'unavailable'"
+      role="status"
+    >
+      <span class="status-icon">
+        <ion-icon [name]="connectivity.online() ? 'cloud-done-outline' : 'cloud-offline-outline'" />
+      </span>
+      <span>
+        <strong>
+          @if (!connectivity.online()) { Mode hors-ligne prêt }
+          @else if (apiHealth.state() === 'checking') { Vérification du serveur… }
+          @else if (apiHealth.state() === 'available') { Terrain connecté }
+          @else { Serveur indisponible, collecte locale active }
+        </strong>
+        <small>{{ store.statistics().surveyCount }} fiche(s) et {{ store.statistics().observationCount }} observation(s) conservées localement</small>
+      </span>
+    </div>
+
+    @if (store.error()) {
+      <div class="data-error" role="alert"><ion-icon name="alert-circle-outline" />{{ store.error() }}</div>
+    }
+
+    <section class="mission-card" aria-labelledby="mission-title">
+      <div>
+        <span class="mission-kicker">MISSION TERRAIN</span>
+        <h2 id="mission-title">Nouvelle enquête ethnobotanique</h2>
+        <p>Documentez une collecte sur le terrain, même sans connexion.</p>
+      </div>
+      <ion-button routerLink="/surveys/new">
+        <ion-icon name="add-outline" slot="start" />Démarrer une collecte
+      </ion-button>
+    </section>
+
+    <section class="analysis-callout">
+      <span class="analysis-icon"><ion-icon name="sparkles-outline" /></span>
+      <div>
+        <span class="analysis-title">Module d’analyse scientifique <b>EN PRÉPARATION</b></span>
+        <small>Aucun modèle automatisé n’est activé sans validation scientifique.</small>
+      </div>
+      <a routerLink="/analysis">Consulter <ion-icon name="arrow-forward-outline" /></a>
+    </section>
+
+    <section aria-labelledby="indicators-title">
+      <div class="section-heading">
+        <h2 id="indicators-title">Indicateurs de surveillance</h2>
+        @if (refreshedAt()) {
+          <small>Actualisé à {{ refreshedAt() | date: 'HH:mm' }}</small>
+        }
+      </div>
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span class="stat-icon survey"><ion-icon name="flask-outline" /></span>
+          <span><strong>{{ store.statistics().surveyCount }}</strong><small>Enquêtes</small></span>
+          <em>{{ store.statistics().draftSurveyCount }} brouillon(s)</em>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon plant"><ion-icon name="leaf-outline" /></span>
+          <span><strong>{{ store.statistics().distinctPlantCount }}</strong><small>Taxons confirmés</small></span>
+          <em>Répertoriés localement</em>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon survey"><ion-icon name="flask-outline" /></span>
+          <span><strong>{{ store.statistics().observationCount }}</strong><small>Observations</small></span>
+          <em>Fiches botaniques locales</em>
+        </article>
+        <article class="stat-card" [class.warning]="store.statistics().draftSurveyCount > 0">
+          <span class="stat-icon sync"><ion-icon name="cloud-done-outline" /></span>
+          <span><strong>{{ store.statistics().draftSurveyCount }}</strong><small>Brouillons</small></span>
+          <em>À compléter sur le terrain</em>
+        </article>
+      </div>
+    </section>
+
+    @if (sync.summary().pending || sync.summary().failed || sync.summary().conflicts) {
+      <a class="sync-warning" routerLink="/surveys">
+        <ion-icon name="cloud-offline-outline" />
+        <span>
+          <strong>{{ sync.summary().pending + sync.summary().failed }} élément(s) à synchroniser</strong>
+          <small>{{ sync.summary().conflicts }} conflit(s) à vérifier</small>
+        </span>
+        <ion-icon name="arrow-forward-outline" />
+      </a>
+    }
+
+    <section aria-labelledby="plants-title">
+      <div class="section-heading">
+        <div><h2 id="plants-title">Dernières plantes répertoriées</h2><small>Observations locales les plus récentes</small></div>
+        <a routerLink="/plants">Voir l’herbier <ion-icon name="arrow-forward-outline" /></a>
+      </div>
+      @if (store.loading()) {
+        <div class="loading"><ion-spinner />Lecture des données locales…</div>
+      } @else if (recentPlants().length === 0) {
+        <div class="empty-card compact"><ion-icon name="leaf-outline" /><span><strong>Aucune plante répertoriée</strong><small>Ajoutez une observation depuis une enquête.</small></span></div>
+      } @else {
+        <div class="plant-strip">
+          @for (item of recentPlants(); track item.observation.id) {
+            <a class="plant-card" [routerLink]="['/surveys', item.observation.surveyId]">
+              <span class="plant-photo">
+                @if (item.previewUrl) { <img [src]="item.previewUrl" alt="" /> }
+                @else { <ion-icon name="leaf-outline" aria-hidden="true" /> }
+                <b>{{ item.observation.botanicalFamily || 'Famille à préciser' }}</b>
+              </span>
+              <span class="plant-copy">
+                <strong><i>{{ plantName(item.observation) }}</i></strong>
+                @if (item.observation.localName && item.observation.presumedScientificName) { <small>{{ item.observation.localName }}</small> }
+                <em>{{ identificationLabel(item.observation) }}</em>
+              </span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <section aria-labelledby="activities-title">
+      <div class="section-heading">
+        <h2 id="activities-title">Activités récentes sur le terrain</h2>
+        <a routerLink="/surveys">Historique <ion-icon name="arrow-forward-outline" /></a>
+      </div>
+      @if (store.loading()) {
+        <div class="loading"><ion-spinner />Lecture…</div>
+      } @else if (store.recentSurveys().length === 0) {
+        <div class="empty-card compact"><ion-icon name="flask-outline" /><span><strong>Aucune collecte enregistrée</strong><small>Votre première enquête apparaîtra ici.</small></span></div>
+      } @else {
+        <div class="activity-list">
+          @for (item of store.recentSurveys(); track item.id) {
+            <a class="activity-card" [routerLink]="['/surveys', item.id]">
+              <span class="activity-icon"><ion-icon name="flask-outline" /></span>
+              <span class="activity-copy">
+                <small><b>{{ item.code }}</b> · {{ item.locality || item.region }}</small>
+                <strong>{{ item.title }}</strong>
+                <em>{{ item.observationCount }} observation(s) · {{ item.updatedAt | date: 'dd MMM, HH:mm' }}</em>
+              </span>
+              <span class="sync-badge" [class.problem]="item.syncStatus === 'failed' || item.syncStatus === 'conflict'">{{ syncLabel(item.syncStatus) }}</span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <a class="catalog-status" routerLink="/plants">
+      <ion-icon name="checkmark-circle-outline" />
+      <span><strong>Référentiel botanique local disponible</strong><small>{{ cachedTaxonCount() }} taxon(s) en cache sur cet appareil</small></span>
+      <ion-icon name="arrow-forward-outline" />
+    </a>
+  </main>
+</ion-content>

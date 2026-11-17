@@ -8,10 +8,17 @@ import type {
   BotanicalSpeciesDetail,
   IdentificationProposal,
   ScientificImportItem,
+  ScientificImportItemPage,
   ScientificImportJob,
+  ScientificImportReviewFilter,
   ScientificConnectorStatus,
   CatalogPackage,
   Page,
+  ScientificEnrichmentDashboard,
+  ScientificEnrichmentJob,
+  ScientificEnrichmentPreview,
+  ScientificEnrichmentResult,
+  ScientificEnrichmentResultStatus,
 } from '../models/science.model';
 import { ApiConfigService } from './api-config.service';
 import { AuthSessionService } from './auth-session.service';
@@ -66,6 +73,11 @@ export class ScienceApiService {
       const normalized = {
         ...row,
         ...normalizeSpecies(row),
+        images: row.images ?? [],
+        assertions: row.assertions ?? [],
+        bibliography: row.bibliography ?? [],
+        externalSources: row.externalSources ?? [],
+        observations: row.observations ?? [],
       } as BotanicalSpeciesDetail;
       if (normalized.validationStatus === 'validated')
         await cacheDetail(normalized);
@@ -73,7 +85,7 @@ export class ScienceApiService {
     } catch {
       const cached = await readDetail(id);
       if (!cached) throw new Error('detail_unavailable');
-      return cached;
+      return { ...cached, externalSources: cached.externalSources ?? [] };
     }
   }
   startScientificImport(names: string[], source = 'federated') {
@@ -112,12 +124,20 @@ export class ScienceApiService {
     await this.catalog.replaceCatalogPackage(item.id, item.version, species);
     return species.length;
   }
-  importItems() {
+  importItems(filters: {
+    importId?: string;
+    status?: ScientificImportReviewFilter;
+    page?: number;
+    pageSize?: number;
+  } = {}) {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filters))
+      if (value !== undefined && value !== '') params = params.set(key, String(value));
     return firstValueFrom(
       this.http
-        .get<ScientificImportItem[]>(
+        .get<ScientificImportItemPage>(
           `${this.config.apiUrl()}/v1/scientific-imports/items`,
-          { headers: this.auth.authorizationHeaders },
+          { headers: this.auth.authorizationHeaders, params },
         )
         .pipe(timeout(10000)),
     );
@@ -136,6 +156,40 @@ export class ScienceApiService {
         )
         .pipe(timeout(10000)),
     );
+  }
+  batchAcceptImportItems(importId: string, note: string) {
+    return firstValueFrom(
+      this.http
+        .patch<{ accepted: number; remaining: number }>(
+          `${this.config.apiUrl()}/v1/scientific-imports/items/batch-accept`,
+          { importId, note },
+          { headers: this.auth.authorizationHeaders },
+        )
+        .pipe(timeout(90000)),
+    );
+  }
+  scientificEnrichmentDashboard() {
+    return firstValueFrom(this.http.get<ScientificEnrichmentDashboard>(`${this.config.apiUrl()}/v1/scientific-enrichments/dashboard`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  scientificEnrichmentJobs() {
+    return firstValueFrom(this.http.get<ScientificEnrichmentJob[]>(`${this.config.apiUrl()}/v1/scientific-enrichments`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  scientificEnrichmentResults(filters: { jobId?: string; status?: ScientificEnrichmentResultStatus|'all'; page?: number; pageSize?: number } = {}) {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') params = params.set(key, String(value));
+    return firstValueFrom(this.http.get<Page<ScientificEnrichmentResult>>(`${this.config.apiUrl()}/v1/scientific-enrichments/results`, { headers: this.auth.authorizationHeaders, params }).pipe(timeout(10000)));
+  }
+  previewScientificEnrichment(speciesIds: string[], providers?: string[]) {
+    return firstValueFrom(this.http.post<ScientificEnrichmentPreview>(`${this.config.apiUrl()}/v1/scientific-enrichments/preview`, { speciesIds, providers }, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  startScientificEnrichment(speciesIds: string[], providers: string[], idempotencyKey: string) {
+    return firstValueFrom(this.http.post<ScientificEnrichmentJob>(`${this.config.apiUrl()}/v1/scientific-enrichments`, { speciesIds, providers, idempotencyKey }, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
+  pauseScientificEnrichment(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-enrichments/${id}/pause`, {}, { headers: this.auth.authorizationHeaders })); }
+  resumeScientificEnrichment(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-enrichments/${id}/resume`, {}, { headers: this.auth.authorizationHeaders })); }
+  retryScientificEnrichmentErrors(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-enrichments/${id}/retry-errors`, {}, { headers: this.auth.authorizationHeaders })); }
+  reviewScientificEnrichment(id: string, decision: 'accepted'|'rejected', note: string) {
+    return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-enrichments/results/${id}/review`, { decision, note }, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
   }
   accreditations() {
     return firstValueFrom(

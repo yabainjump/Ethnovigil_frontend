@@ -1,5 +1,6 @@
-<ion-header class="ion-no-border"><ion-toolbar><ion-back-button slot="start" defaultHref="/auth/login" text="" /><div class="mini-brand"><span>E</span><strong>EthnoVigil <small>CM</small></strong></div></ion-toolbar></ion-header>
+<ion-header class="ion-no-border"><ion-toolbar><ion-back-button slot="start" defaultHref="/auth/login" text="" /><div class="mini-brand"><span><ion-icon name="leaf-outline" /></span><strong>EthnoVigil <small>CM</small><em>Practitioner Registration</em></strong></div><b class="language" slot="end">FR / EN</b></ion-toolbar></ion-header>
 <ion-content><main class="auth-shell register-shell">
+  <div class="trust-chips"><span>RÉSEAU D’HERBIER NUMÉRIQUE</span><span>MINSANTE / MINRESI</span></div>
   <section class="auth-intro left"><span class="hero-icon"><ion-icon name="person-add-outline" /></span><div><h1>Créer un compte</h1><p class="eyebrow">PORTAIL SCIENTIFIQUE & TERRAIN</p></div></section><p class="lead">Rejoignez l’espace sécurisé de collecte ethnobotanique du Cameroun.</p>
   <section class="auth-card"><form [formGroup]="form" (ngSubmit)="submit()">
     <div class="two-columns"><div><label>Prénom *</label><ion-input fill="solid" formControlName="givenName" autocomplete="given-name" /></div><div><label>Nom *</label><ion-input fill="solid" formControlName="familyName" autocomplete="family-name" /></div></div>
@@ -7,10 +8,10 @@
     <label>Mot de passe *</label><div class="password-field"><ion-input [type]="passwordVisible()?'text':'password'" formControlName="password" autocomplete="new-password" /><button type="button" (click)="passwordVisible.set(!passwordVisible())"><ion-icon [name]="passwordVisible()?'eye-off-outline':'eye-outline'" /></button></div>
     <div class="strength" [attr.data-score]="strength()"><span>Robustesse</span><div>@for(item of [1,2,3,4,5];track item){<i [class.active]="strength()>=item"></i>}</div><small>12 caractères, majuscule, minuscule, chiffre et symbole.</small></div>
     <label>Confirmer le mot de passe *</label><ion-input fill="solid" type="password" formControlName="confirmation" autocomplete="new-password" />@if(form.controls.confirmation.touched&&form.controls.confirmation.value!==form.controls.password.value){<small class="form-error">Les mots de passe ne correspondent pas.</small>}
-    <ion-checkbox formControlName="termsAccepted" labelPlacement="end" alignment="start">J’accepte les conditions d’utilisation et la politique de confidentialité applicables.</ion-checkbox>
+    <ion-checkbox formControlName="termsAccepted" labelPlacement="end" alignment="start">J’accepte les protocoles éthiques de recherche, les conditions d’utilisation et les principes du Protocole de Nagoya.</ion-checkbox>
     @if(auth.error()){<p class="form-error" role="alert">{{auth.error()}}</p>}
     <ion-button type="submit" expand="block" [disabled]="auth.authenticating()">@if(auth.authenticating()){<ion-spinner name="crescent" />}@else{<ion-icon slot="start" name="person-add-outline" />Créer mon compte}</ion-button>
   </form></section>
   <p class="auth-switch">Vous avez déjà un compte ? <a routerLink="/auth/login">Se connecter</a></p>
-  <aside class="trust-note"><strong><ion-icon name="shield-checkmark-outline" /> Confidentialité dès la conception</strong><p>Le profil scientifique reste facultatif. Votre compte reçoit uniquement le rôle collecteur jusqu’à décision administrative explicite.</p></aside>
+  <aside class="trust-note"><strong><ion-icon name="shield-checkmark-outline" /> Pharmacovigilance décentralisée</strong><p>Vos signalements et observations restent disponibles hors ligne avant validation scientifique. Le compte reçoit uniquement le rôle collecteur jusqu’à décision administrative.</p></aside>
 </main></ion-content>

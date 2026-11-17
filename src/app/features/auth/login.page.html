@@ -1,7 +1,7 @@
-<ion-header class="ion-no-border"><ion-toolbar><div class="mini-brand"><span>E</span><strong>EthnoVigil <small>CM</small></strong></div></ion-toolbar></ion-header>
+<ion-header class="ion-no-border"><ion-toolbar><div class="mini-brand"><span><ion-icon name="leaf-outline" /></span><strong>EthnoVigil <small>CM</small><em>Field Officer Login</em></strong></div><b class="language" slot="end">FR / EN</b></ion-toolbar></ion-header>
 <ion-content><main class="auth-shell">
-  <section class="security-banner"><ion-icon name="shield-checkmark-outline" /><div><strong>Collecte chiffrée</strong><span>SQLite/SQLCipher sur Android</span></div><b [class.offline]="!connectivity.online()">{{connectivity.online()?'EN LIGNE':'HORS LIGNE'}}</b></section>
-  <section class="auth-intro"><span class="hero-icon"><ion-icon name="lock-closed-outline" /></span><h1>Se connecter</h1><p>Accédez à votre espace sécurisé de collecte scientifique.</p></section>
+  <section class="security-banner"><ion-icon name="shield-checkmark-outline" /><div><strong>Chiffrement AES-256</strong><span>Données locales protégées sur Android</span></div><b [class.offline]="!connectivity.online()">{{connectivity.online()?'EN LIGNE':'HORS-LIGNE OK'}}</b></section>
+  <section class="auth-intro"><span class="hero-icon"><ion-icon name="lock-closed-outline" /></span><h1>Se connecter</h1><p>Accédez à votre espace sécurisé de pharmacovigilance et de collecte de terrain.</p></section>
   <section class="auth-card"><form [formGroup]="form" (ngSubmit)="submit()">
     <label>Numéro de téléphone</label><div class="phone-field"><span>🇨🇲 +237</span><ion-input formControlName="identifier" inputmode="tel" autocomplete="username" placeholder="6 77 89 01 23" /></div><small>Les comptes historiques peuvent encore utiliser leur adresse e-mail.</small>
     <div class="label-row"><label>Mot de passe</label></div><div class="password-field"><ion-input [type]="passwordVisible()?'text':'password'" formControlName="password" autocomplete="current-password" /><button type="button" (click)="passwordVisible.set(!passwordVisible())" [attr.aria-label]="passwordVisible()?'Masquer le mot de passe':'Afficher le mot de passe'"><ion-icon [name]="passwordVisible()?'eye-off-outline':'eye-outline'" /></button></div>
@@ -9,5 +9,5 @@
     <ion-button type="submit" expand="block" [disabled]="auth.authenticating()">@if(auth.authenticating()){<ion-spinner name="crescent" />}@else{Connexion <ion-icon slot="end" name="log-in-outline" />}</ion-button>
   </form></section>
   <p class="auth-switch">Pas encore de compte ? <a routerLink="/auth/register">S’inscrire</a></p>
-  <aside class="trust-note"><strong>Accès professionnel responsable</strong><p>L’inscription crée un compte collecteur non vérifié. Aucun statut scientifique ou institutionnel n’est attribué automatiquement.</p></aside>
+  <aside class="trust-note"><strong><ion-icon name="shield-checkmark-outline" /> Accréditation réglementaire</strong><p>Plateforme réservée aux praticiens, chercheurs et enquêteurs autorisés. Aucun statut scientifique ou institutionnel n’est attribué automatiquement.</p></aside>
 </main></ion-content>

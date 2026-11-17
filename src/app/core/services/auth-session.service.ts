@@ -90,7 +90,7 @@ export class AuthSessionService {
   }
 
   async logout(): Promise<void> { await this.clearSession(); this.error.set(null); }
-  async expire(): Promise<void> { await this.clearSession(); this.error.set('Session expirée. Reconnectez-vous pour reprendre la synchronisation.'); }
+  async expire(): Promise<void> { await this.clearSession(); this.error.set('Session expirée. Reconnectez-vous pour continuer.'); }
   private async persistSession(): Promise<void> { const accessToken=this.tokenState(),user=this.user(),profile=this.profile();if(accessToken&&user&&profile)await this.storage.set<StoredSession>({accessToken,user,profile}); }
   private async clearSession(): Promise<void> { this.tokenState.set(null);this.user.set(null);this.profile.set(null);await Promise.all([this.repository.setSyncIdentity(null),this.storage.clear()]); }
 }

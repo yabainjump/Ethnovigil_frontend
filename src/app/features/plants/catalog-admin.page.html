@@ -15,36 +15,63 @@
         source n’est validée automatiquement.
       </p>
     </section>
+    <app-scientific-enrichment-admin />
     @if(auth.user()?.role==='admin'){
     <section>
       <h2>Préparer un lot progressif</h2>
       <label>Source principale</label>
       <select [(ngModel)]="source"><option value="federated">Fédérée (GBIF + enrichissements publics)</option><option value="gbif">GBIF ciblé</option></select>
-      <input type="file" accept=".csv,.json,text/csv,application/json" (change)="loadFile($event)" />
+      <div class="template-box">
+        <div><strong>Modèles d’import</strong><small>Seul le nom scientifique est obligatoire. Les autres informations seront recherchées auprès des connecteurs.</small></div>
+        <div class="template-actions"><ion-button type="button" fill="outline" size="small" (click)="downloadTemplate('json')">Télécharger JSON</ion-button><ion-button type="button" fill="outline" size="small" (click)="downloadTemplate('csv')">Télécharger CSV</ion-button></div>
+      </div>
+      <label class="file-picker">Choisir un fichier JSON ou CSV
+        <input type="file" accept=".csv,.json,text/csv,application/json" (change)="loadFile($event)" />
+      </label>
+      @if(importedFileName()){<p class="file-status"><strong>{{importedCount()}} nom(s) chargé(s)</strong><span>{{importedFileName()}}</span></p>}
       <ion-textarea
         fill="outline"
         label="Noms scientifiques, un par ligne"
         labelPlacement="stacked"
         autoGrow="true"
         [(ngModel)]="names"
-      /><ion-button expand="block" [disabled]="busy()" (click)="start()"
+      /><p class="import-help">Après chargement, vérifiez la liste puis cliquez sur le bouton ci-dessous. Le fichier seul ne lance jamais automatiquement l’import.</p><ion-button expand="block" [disabled]="busy()" (click)="start()"
         >Collecter les candidats</ion-button
       >
     </section>
     } @if(preview();as value){<section><h2>Prévisualisation</h2><p>{{value['unique']}} nom(s) unique(s), {{value['duplicates']}} doublon(s), environ {{value['estimatedMetadataBytes']}} octets de métadonnées. Validation humaine obligatoire.</p></section>}
     <section><h2>Connecteurs</h2>@for(connector of connectors();track connector.id){<article><strong>{{connector.name}}</strong><p>{{connector.state}} · {{connector.mode}}</p><small>{{connector.bulkMethod}} {{connector.rightsNote}}</small></article>}</section>
-    <section><h2>Lots et progression</h2>@if(!jobs().length){<p>Aucun lot.</p>}@for(job of jobs();track job.id){<article><strong>{{job.source}} · {{job.status}}</strong><p>{{job.processed_count}} / {{job.total_count}} traité(s), {{job.error_count}} erreur(s)</p><div class="actions">@if(job.status==='queued'||job.status==='running'){<ion-button fill="outline" (click)="pause(job)">Pause</ion-button>}@if(job.status==='paused'||job.status==='failed'||job.status==='partial'){<ion-button fill="outline" (click)="resume(job)">Reprendre</ion-button>}</div></article>}</section>
+    <section><h2>Lots et progression</h2>@if(!jobs().length){<p>Aucun lot.</p>}@for(job of jobs();track job.id){<article class="job-card" [class.active]="job.status==='queued'||job.status==='running'"><div class="job-heading"><div><strong>{{job.source}} · {{jobStatusLabel(job.status)}}</strong><small>{{completedCount(job)}} sur {{job.total_count}} étape(s) terminée(s) · {{job.error_count}} erreur(s)</small></div><b>{{progressPercent(job)}} %</b></div><div class="progress-track" role="progressbar" [attr.aria-label]="'Progression du lot '+job.source" [attr.aria-valuenow]="progressPercent(job)" aria-valuemin="0" aria-valuemax="100"><span class="progress-fill" [class.running]="job.status==='queued'||job.status==='running'" [style.width.%]="progressPercent(job)"></span></div><p class="job-state">@if(job.status==='queued'){En attente de démarrage…}@else if(job.status==='running'){Collecte des métadonnées en cours…}@else if(job.status==='review_pending'){Collecte terminée : candidats prêts pour la revue humaine.}@else if(job.status==='paused'){Traitement en pause.}@else if(job.status==='failed'||job.status==='partial'){Traitement interrompu : une reprise est possible.}@else{Traitement terminé.}</p><div class="actions">@if(job.status==='queued'||job.status==='running'){<ion-button fill="outline" (click)="pause(job)">Pause</ion-button>}@if(job.status==='paused'||job.status==='failed'||job.status==='partial'){<ion-button fill="outline" (click)="resume(job)">Reprendre</ion-button>}</div></article>}</section>
     @if(message()){
     <p class="message">{{message()}}</p>
     }@if(busy()){
     <div class="loading"><ion-spinner />Traitement…</div>
     }
-    <section>
-      <h2>File de revue</h2>
+    <section class="review-section">
+      <div class="review-title-row">
+        <div><p class="eyebrow">Validation humaine</p><h2>File de revue</h2></div>
+        <button class="compact-button primary" type="button" [disabled]="busy()||!canBatchAccept()" (click)="acceptAllPending()">
+          Tout accepter <span>{{reviewCounts().pending}}</span>
+        </button>
+      </div>
+      <div class="review-controls">
+        <label class="lot-picker">Lot
+          <select [ngModel]="selectedImportId()" (ngModelChange)="selectImport($event)">
+            @for(job of jobs();track job.id){<option [value]="job.id">{{job.source}} · {{job.total_count}} noms · {{jobStatusLabel(job.status)}}</option>}
+          </select>
+        </label>
+        <div class="filter-pills" aria-label="Filtrer les candidats">
+          <button type="button" [class.active]="reviewFilter()==='all'" [attr.aria-pressed]="reviewFilter()==='all'" (click)="setReviewFilter('all')">Tous <b>{{reviewCounts().total}}</b></button>
+          <button type="button" [class.active]="reviewFilter()==='reviewable'" [attr.aria-pressed]="reviewFilter()==='reviewable'" (click)="setReviewFilter('reviewable')">En attente <b>{{reviewCounts().pending+reviewCounts().ambiguous}}</b></button>
+          <button type="button" [class.active]="reviewFilter()==='accepted'" [attr.aria-pressed]="reviewFilter()==='accepted'" (click)="setReviewFilter('accepted')">Acceptés <b>{{reviewCounts().accepted}}</b></button>
+          <button type="button" [class.active]="reviewFilter()==='rejected'" [attr.aria-pressed]="reviewFilter()==='rejected'" (click)="setReviewFilter('rejected')">Rejetés <b>{{reviewCounts().rejected}}</b></button>
+        </div>
+      </div>
+      <p class="review-summary">{{reviewTotal()}} résultat(s) · page {{reviewPage()}} sur {{reviewPages()||1}}</p>
       @if(!items().length&&!busy()){
       <p>Aucun candidat.</p>
       }@for(item of items();track item.id){
-      <article>
+      <article class="review-card">
         <div>
           <p class="eyebrow">{{item.status}} · {{item.requested_name}}</p>
           <h3>
@@ -58,21 +85,19 @@
             référence(s) candidates — licences et contenu à contrôler.</small
           >
         </div>
-        @if(item.status==='pending'||item.status==='ambiguous'){<ion-input
+        @if(item.status==='pending'||item.status==='ambiguous'){<ion-input class="review-note"
           fill="outline"
           label="Justification obligatoire"
           labelPlacement="stacked"
           [(ngModel)]="notes[item.id]"
         />
-        <div class="actions">
-          @if(item.status==='pending'){<ion-button
+        <div class="review-actions">
+          @if(item.status==='pending'){<button class="compact-button primary" type="button"
             (click)="review(item,'accepted')"
-            >Accepter en brouillon</ion-button
-          >}<ion-button
-            color="danger"
-            fill="outline"
+            >Accepter</button
+          >}<button class="compact-button danger" type="button"
             (click)="review(item,'rejected')"
-            >Rejeter</ion-button
+            >Rejeter</button
           >
         </div>
         }@else{
@@ -80,6 +105,11 @@
         }
       </article>
       }
+      @if(reviewPages()>1){<nav class="pagination" aria-label="Pagination de la file de revue">
+        <button type="button" [disabled]="reviewPage()===1||busy()" (click)="changeReviewPage(reviewPage()-1)" aria-label="Page précédente">‹</button>
+        <span>{{reviewPage()}} / {{reviewPages()}}</span>
+        <button type="button" [disabled]="reviewPage()===reviewPages()||busy()" (click)="changeReviewPage(reviewPage()+1)" aria-label="Page suivante">›</button>
+      </nav>}
     </section>
   </main></ion-content
 >

@@ -1,14 +1,20 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-title>
-      <span class="brand-mark" aria-hidden="true">E</span>
-      <span class="title-text">{{ title() }}</span>
+    <div slot="start" class="brand-area">
+      <span class="brand-mark" aria-hidden="true"><ion-icon name="leaf-outline" /></span>
+      <span class="brand-copy">
+        <span class="title-text">{{ title() }}</span>
+        @if (subtitle()) { <small>{{ subtitle() }}</small> }
+      </span>
       <ion-badge>CM</ion-badge>
-    </ion-title>
+    </div>
     <div slot="end" class="connection" [class.offline]="!connectivity.online()" role="status">
       <ion-icon [name]="connectivity.online() ? 'radio-outline' : 'cloud-offline-outline'" aria-hidden="true" />
       <span>{{ connectivity.online() ? 'En ligne' : 'Hors ligne' }}</span>
     </div>
-    <ion-button slot="end" fill="clear" routerLink="/profile" aria-label="Ouvrir mon profil"><ion-icon slot="icon-only" name="person-circle-outline" /></ion-button>
+    <ion-button class="profile-button" slot="end" fill="clear" routerLink="/profile" aria-label="Ouvrir mon profil">
+      @if (photoUrl()) { <img [src]="photoUrl()" alt="" /> }
+      @else { <span aria-hidden="true">{{ initials() }}</span> }
+    </ion-button>
   </ion-toolbar>
 </ion-header>

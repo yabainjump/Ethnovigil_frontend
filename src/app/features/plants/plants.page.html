@@ -14,45 +14,17 @@
     <section class="filters">
       <div class="search">
         <ion-icon name="search-outline" /><ion-input
-          [(ngModel)]="search"
-          placeholder="Nom scientifique, genre ou famille"
-          (keyup.enter)="load()"
-        /><ion-button fill="clear" (click)="load()">Rechercher</ion-button>
-      </div>
-      <div class="filter-grid">
-        <ion-input
-          fill="outline"
-          label="Famille"
-          labelPlacement="stacked"
-          [(ngModel)]="family"
-        /><ion-input
-          fill="outline"
-          label="Genre"
-          labelPlacement="stacked"
-          [(ngModel)]="genus"
-        /><ion-input
-          fill="outline"
-          label="Nom local vérifié"
-          labelPlacement="stacked"
-          [(ngModel)]="localName"
-        /><ion-input
-          fill="outline"
-          label="Région"
-          labelPlacement="stacked"
-          [(ngModel)]="region"
+          [ngModel]="search"
+          placeholder="Nom scientifique, local, genre ou famille"
+          clearInput="true"
+          (ionInput)="onSearchInput($event.detail.value)"
         />
       </div>
-      <div class="checks">
-        <ion-checkbox [(ngModel)]="hasPhoto"
-          >Avec photographie validée</ion-checkbox
-        ><ion-checkbox [(ngModel)]="documented"
-          >Avec documentation validée</ion-checkbox
-        >@if(auth.user()?.role==='admin'||auth.user()?.role==='reviewer'){<ion-button
+      @if(auth.user()?.role==='admin'||auth.user()?.role==='reviewer'){<div class="catalog-actions"><ion-button
           routerLink="/catalog-admin"
           fill="outline"
           >Administration</ion-button
-        >}
-      </div>
+        ></div>}
     </section>
     @if(packages().length){<section class="filters"><h2>Catalogues hors ligne ciblés</h2><p>Choisissez uniquement les références utiles à votre terrain; le catalogue mondial n’est jamais copié automatiquement.</p>@for(item of packages();track item.id){<div class="package-row"><span><strong>{{item.name}}</strong><small>{{item.itemCount}} taxon(s) · version {{item.version}}</small></span><ion-button fill="outline" (click)="downloadPackage(item)">Télécharger</ion-button></div>}@if(packageMessage()){<p>{{packageMessage()}}</p>}</section>}
     @if(loading()){
@@ -69,7 +41,7 @@
     }@else{
     <section class="species-grid">
       @for(item of items();track item.id){<a [routerLink]="['/plants',item.id]"
-        ><div class="species-icon"><ion-icon name="leaf-outline" /></div>
+        >@if(item.primaryPhotoUrl){<img class="species-thumb" [src]="item.primaryPhotoUrl" [alt]="item.scientificName" />}@else{<div class="species-icon"><ion-icon name="leaf-outline" /></div>}
         <div>
           <h2><i>{{item.scientificName}}</i></h2>
           <p>{{item.family}} · {{item.genus}}</p>
@@ -79,8 +51,8 @@
           >}<span
             ><ion-icon
               name="shield-checkmark-outline"
-            />{{item.validationStatus}} · {{item.photoCount||0}} image(s) ·
-            {{item.assertionCount||0}} donnée(s)</span
+            />{{item.validationStatus}} · {{imageLabel(item)}} ·
+            {{item.sourceCount||0}} source(s)</span
           >@if(item.offlinePhotoAvailable){<small
             ><ion-icon name="cloud-offline-outline" /> disponible hors
             ligne</small

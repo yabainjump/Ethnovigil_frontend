@@ -60,3 +60,67 @@ h3 {
 small {
   color: #536963;
 }
+.template-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--ion-color-mint-light);
+}
+.template-box > div:first-child { display: flex; flex-direction: column; }
+.template-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.file-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px dashed var(--ion-color-primary);
+  border-radius: 12px;
+  color: var(--ion-color-primary);
+  font-weight: 800;
+  cursor: pointer;
+}
+.file-picker input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.file-status { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #d9f3e9; }
+.file-status span { overflow: hidden; color: var(--ion-color-medium); text-overflow: ellipsis; white-space: nowrap; }
+.import-help { margin: 7px 0 14px; color: var(--ion-color-medium); font-size: 12px; }
+.job-card { padding: 16px; }
+.job-card.active { border-color: #a8dfcd; }
+.job-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.job-heading > div { display: flex; flex-direction: column; min-width: 0; }
+.job-heading small { margin-top: 4px; }
+.job-heading b { flex: 0 0 auto; color: var(--ion-color-primary); font-size: 17px; }
+.progress-track { position: relative; height: 11px; overflow: hidden; margin-top: 13px; border-radius: 999px; background: #dcebe6; }
+.progress-fill { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--ion-color-primary); transition: width .35s ease; }
+.job-state { margin: 8px 0 0; color: var(--ion-color-medium); font-size: 12px; }
+.review-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.review-title-row h2, .review-title-row .eyebrow { margin: 0; }
+.review-controls { display: grid; gap: 10px; margin-top: 14px; }
+.lot-picker { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; }
+.lot-picker select { min-width: 0; height: 34px; border: 1px solid #cce8de; border-radius: 8px; background: #f2fbf7; }
+.filter-pills { display: flex; gap: 6px; overflow-x: auto; }
+.filter-pills button, .pagination button, .compact-button { min-height: 34px; border: 1px solid #cce8de; border-radius: 8px; background: #e5f8f0; color: #075f4e; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.filter-pills button { padding: 7px 9px; }
+.filter-pills button.active { border-color: #006851; background: #006851; color: #fff; }
+.compact-button { padding: 8px 12px; }
+.compact-button.primary { border-color: #006851; background: #006851; color: #fff; }
+.compact-button.danger { border-color: #f3c7c4; background: #fff0ef; color: #a62c25; }
+.compact-button:disabled, .pagination button:disabled { opacity: .45; }
+.review-summary { margin: 10px 0 12px; color: #60726d; font-size: 11px; }
+.review-card { padding: 14px; border-radius: 12px; }
+.review-actions { display: flex; gap: 8px; margin-top: 10px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+.pagination button { width: 34px; padding: 0; font-size: 20px; }
+@media (max-width: 620px) {
+  .page-shell { padding: 12px; }
+  section { padding: 16px; border-radius: 16px; }
+  .template-box { align-items: stretch; flex-direction: column; }
+  .template-actions ion-button { flex: 1; }
+  .lot-picker select { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }

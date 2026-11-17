@@ -1,9 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, type OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   IonButton,
-  IonCheckbox,
   IonContent,
   IonIcon,
   IonInput,
@@ -31,12 +30,11 @@ import { AppHeaderComponent } from '../../shared/components/app-header/app-heade
     IonContent,
     IonInput,
     IonButton,
-    IonCheckbox,
     IonIcon,
     IonSpinner,
   ],
 })
-export class PlantsPage {
+export class PlantsPage implements OnDestroy {
   readonly auth = inject(AuthSessionService);
   private readonly api = inject(ScienceApiService);
   readonly items = signal<BotanicalSpecies[]>([]);
@@ -47,12 +45,8 @@ export class PlantsPage {
   readonly packageMessage = signal<string | null>(null);
   page = 1;
   search = '';
-  family = '';
-  genus = '';
-  localName = '';
-  region = '';
-  hasPhoto = false;
-  documented = false;
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private requestId = 0;
   constructor() {
     addIcons({
       leafOutline,
@@ -65,27 +59,34 @@ export class PlantsPage {
     await this.load();
     try { this.packages.set(await this.api.catalogPackages()); } catch { this.packages.set([]); }
   }
+  ngOnDestroy() {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+  }
+  onSearchInput(value: string | null | undefined) {
+    this.search = value ?? '';
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.load(1), 300);
+  }
   async load(page = 1) {
+    const requestId = ++this.requestId;
     this.loading.set(true);
     try {
       const result = await this.api.speciesPage({
           search: this.search,
-          family: this.family,
-          genus: this.genus,
-          localName: this.localName,
-          region: this.region,
-          hasPhoto: this.hasPhoto,
-          documented: this.documented,
           page,
           pageSize: 30,
         });
+      if (requestId !== this.requestId) return;
       this.items.set(result.items);
       this.page = result.page;
       this.total.set(result.total);
       this.pages.set(result.pages);
     } finally {
-      this.loading.set(false);
+      if (requestId === this.requestId) this.loading.set(false);
     }
+  }
+  imageLabel(item: BotanicalSpecies) {
+    return `${item.photoCount ?? 0} image(s)${item.primaryPhotoStatus === 'pending' ? ' candidate(s)' : ''}`;
   }
   async downloadPackage(item: CatalogPackage) {
     this.loading.set(true);
