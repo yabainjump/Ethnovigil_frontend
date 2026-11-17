@@ -68,3 +68,17 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# EthnoVigil — secrets, outils locaux et artefacts Android
+.env
+.env.*
+!.env.example
+.tools/
+.local/
+*.tsbuildinfo
+android/.gradle/
+android/app/build/
+android/local.properties
+android/app/google-services.json
+*.jks
+*.keystore
