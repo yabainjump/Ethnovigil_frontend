@@ -58,9 +58,11 @@ export class DashboardPage implements OnDestroy {
   readonly refreshedAt = signal<Date | null>(null);
   readonly greetingName = computed(() => {
     const profile = this.auth.profile();
-    if (!profile) return this.auth.user()?.displayName || 'collègue';
+    const fallback = this.auth.user()?.displayName?.trim() || 'collègue';
+    if (!profile) return fallback;
     const identity = `${profile.givenName} ${profile.familyName}`.trim();
-    return [profile.academicTitle.trim(), identity].filter(Boolean).join(' ');
+    // Un profil sans nom (compte créé par un administrateur) retombe sur le nom d’affichage.
+    return identity ? [profile.academicTitle.trim(), identity].filter(Boolean).join(' ') : fallback;
   });
   readonly locationLabel = computed(
     () =>

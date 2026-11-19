@@ -1,4 +1,6 @@
-.dashboard-page { display: grid; gap: 24px; }
+/* Colonne bornée : un contenu large (bandeau défilant des plantes) ne doit jamais élargir la page. */
+.dashboard-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.dashboard-page > * { min-width: 0; }
 .field-status { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid #cde9df; border-radius: 16px; background: #e7f7f1; color: var(--ion-color-forest); }
 .field-status.offline { border-color: #ead9b5; background: #fbf4e5; }
 .status-icon { flex: 0 0 34px; height: 34px; border-radius: 50%; background: rgba(25,131,104,.12); color: var(--ion-color-primary); font-size: 19px; }
@@ -38,3 +40,5 @@
 .status-icon, .analysis-icon, .stat-icon, .activity-icon { display: grid; place-items: center; }
 .field-status > span:nth-child(2), .analysis-callout > div, .section-heading > div, .stat-card > span:nth-child(2), .plant-copy, .activity-copy, .catalog-status span, .empty-card.compact span { display: flex; flex-direction: column; min-width: 0; }
 @media (max-width: 760px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+/* La règle globale équivalente est masquée par la spécificité du style de composant. */
+@media (max-width: 620px) { .analysis-callout small { overflow: visible; white-space: normal; } }
