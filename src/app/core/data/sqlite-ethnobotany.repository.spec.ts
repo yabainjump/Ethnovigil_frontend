@@ -1,6 +1,36 @@
-import type { SQLiteDBConnection } from '@capacitor-community/sqlite';
+import type { SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
 import type { BotanicalObservation } from '../models/observation.model';
-import { SqliteEthnobotanyRepository } from './sqlite-ethnobotany.repository';
+import { openSqliteConnection, SqliteEthnobotanyRepository } from './sqlite-ethnobotany.repository';
+
+describe('openSqliteConnection', () => {
+  function fakeSqlite(state: { consistent: boolean; exists: boolean; open: boolean }) {
+    const calls: string[] = [];
+    const database = {
+      isDBOpen: async () => ({ result: state.open }),
+      open: async () => { calls.push('open'); },
+    } as unknown as SQLiteDBConnection;
+    const sqlite = {
+      checkConnectionsConsistency: async () => { calls.push('consistency'); return { result: state.consistent }; },
+      isConnection: async () => ({ result: state.exists }),
+      retrieveConnection: async () => { calls.push('retrieve'); return database; },
+      createConnection: async () => { calls.push('create'); return database; },
+    } as unknown as SQLiteConnection;
+    return { sqlite, calls };
+  }
+
+  it('recreates the connection after a WebView reload left an orphan native connection', async () => {
+    // Après rechargement : rien côté JS, la vérification ferme la connexion native et renvoie false.
+    const { sqlite, calls } = fakeSqlite({ consistent: false, exists: false, open: false });
+    await openSqliteConnection(sqlite);
+    expect(calls).toEqual(['consistency', 'create', 'open']);
+  });
+
+  it('reuses a consistent open connection instead of creating a duplicate', async () => {
+    const { sqlite, calls } = fakeSqlite({ consistent: true, exists: true, open: true });
+    await openSqliteConnection(sqlite);
+    expect(calls).toEqual(['consistency', 'retrieve']);
+  });
+});
 
 describe('SqliteEthnobotanyRepository transactions', () => {
   it('does not start nested transactions for observation writes', async () => {

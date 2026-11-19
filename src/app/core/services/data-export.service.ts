@@ -75,5 +75,7 @@ export class DataExportService {
 }
 
 function timestamp(): string {
-  return new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+  // Heure locale de l'appareil : c'est celle que l'enquêteur lit au moment de l'export.
+  const now = new Date(); const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
 }

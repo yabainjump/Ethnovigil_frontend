@@ -324,8 +324,7 @@ export class SqliteEthnobotanyRepository implements EthnobotanyRepository, OnDes
     const secretStored = (await this.sqlite.isSecretStored()).result ?? false;
     if (!secretStored) await this.sqlite.setEncryptionSecret(randomSecret());
     await this.sqlite.addUpgradeStatement(SQLITE_DATABASE_NAME, SQLITE_MIGRATIONS);
-    const database = await this.sqlite.createConnection(SQLITE_DATABASE_NAME, true, 'secret', SQLITE_SCHEMA_VERSION, false);
-    await database.open();
+    const database = await openSqliteConnection(this.sqlite);
     await database.execute('PRAGMA foreign_keys = ON;');
     await this.importLegacyDrafts(database);
     return database;
@@ -503,6 +502,21 @@ function mapAdverseEvent(r: Row): AdverseEvent { return normalizeAdverseEvent({ 
 function mapSource(r: Row): InformationSource { return { id: string(r['id']), observationId: string(r['observation_id']), type: string(r['type']) as InformationSource['type'], respondentAlias: string(r['respondent_alias']), collectedAt: string(r['collected_at']), consent: string(r['consent']) as InformationSource['consent'], provenanceNotes: string(r['provenance_notes']) }; }
 function mapLocation(r: Row): ObservationLocation { return { observationId: string(r['observation_id']), latitude: number(r['latitude']), longitude: number(r['longitude']), accuracy: optionalNumber(r['accuracy']), altitude: optionalNumber(r['altitude']), capturedAt: string(r['captured_at']), acquisitionMode: string(r['acquisition_mode']) as ObservationLocation['acquisitionMode'], notes: string(r['notes']) }; }
 function mapPhoto(r: Row): BotanicalPhoto { return { id: string(r['id']), observationId: string(r['observation_id']), type: string(r['type']) as BotanicalPhoto['type'], localPath: string(r['local_path']), mimeType: string(r['mime_type']), size: number(r['size']), sha256: string(r['sha256']), createdAt: string(r['created_at']), caption: string(r['caption']), deletionState: string(r['deletion_state']) as BotanicalPhoto['deletionState'], transferStatus: (string(r['transfer_status']) || 'pending') as BotanicalPhoto['transferStatus'], transferAttempts: number(r['transfer_attempts']), nextTransferAt: string(r['next_transfer_at']) || string(r['created_at']), lastTransferError: optionalString(r['last_transfer_error']) }; }
+/**
+ * Un rechargement de la WebView réinitialise le contexte JavaScript, mais la connexion native reste ouverte :
+ * un `createConnection` direct échoue alors (« Connection ethnovigil already exists ») et bloque le démarrage.
+ * La vérification de cohérence ferme les connexions natives orphelines ; une connexion cohérente est réutilisée.
+ */
+export async function openSqliteConnection(sqlite: SQLiteConnection): Promise<SQLiteDBConnection> {
+  const consistent = (await sqlite.checkConnectionsConsistency()).result ?? false;
+  const exists = consistent && ((await sqlite.isConnection(SQLITE_DATABASE_NAME, false)).result ?? false);
+  const database = exists
+    ? await sqlite.retrieveConnection(SQLITE_DATABASE_NAME, false)
+    : await sqlite.createConnection(SQLITE_DATABASE_NAME, true, 'secret', SQLITE_SCHEMA_VERSION, false);
+  if (!((await database.isDBOpen()).result ?? false)) await database.open();
+  return database;
+}
+
 function randomSecret(): string { const bytes = crypto.getRandomValues(new Uint8Array(32)); return Array.from(bytes, (item) => item.toString(16).padStart(2, '0')).join(''); }
 function clean(value: unknown): string { return typeof value === 'string' ? value.trim() : ''; }
 function string(value: unknown): string { return typeof value === 'string' ? value : ''; }
