@@ -20,8 +20,10 @@ export class LoginPage {
   }
 }
 
-function normalizeIdentifier(value: string): string {
+/** Un e-mail est seulement mis en minuscules : ses points et tirets font partie de l'adresse. */
+export function normalizeIdentifier(value: string): string {
   const clean = value.trim();
-  if (clean.includes('@') || clean.startsWith('+')) return clean.toLowerCase().replace(/[\s().-]/g, '');
+  if (clean.includes('@')) return clean.toLowerCase();
+  if (clean.startsWith('+')) return `+${clean.slice(1).replace(/\D/g, '')}`;
   return `+237${clean.replace(/\D/g, '')}`;
 }
