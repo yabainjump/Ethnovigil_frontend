@@ -11,3 +11,4 @@ ion-button { margin-top: 14px; min-height: 44px; }
 .error-banner { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--ion-color-danger-surface, #fdf2f2); color: var(--ion-color-danger); font-weight: 600; }
 .file-input { display: grid; gap: 8px; margin: 10px 0; color: var(--ion-color-forest); font-size: .82rem; font-weight: 700; }
 .file-input input { min-height: 44px; font: inherit; font-weight: 400; }
+.hint { margin: 4px 2px 0; color: var(--ion-color-medium); font-size: .8rem; line-height: 1.4; }

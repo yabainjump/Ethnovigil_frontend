@@ -14,6 +14,15 @@
         </ion-select>
       </ion-item>
       <ion-item><ion-toggle formControlName="includeRespondentAliases">Inclure les pseudonymes des répondants</ion-toggle></ion-item>
+      <ion-item><ion-label>Âges</ion-label>
+        <ion-select formControlName="ages">
+          <ion-select-option value="group">Tranches d’âge</ion-select-option>
+          <ion-select-option value="exact">Tranches et âges réels</ion-select-option>
+          <ion-select-option value="excluded">Exclus</ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item><ion-toggle formControlName="includeSensitiveHealth">Inclure sexe, grossesse et allaitement</ion-toggle></ion-item>
+      <p class="hint">L’âge réel, le sexe, la grossesse et l’allaitement facilitent la réidentification : ne les exportez que pour l’analyse autorisée.</p>
       <ion-button type="submit" expand="block" [disabled]="!exportForm.controls.datasets.value.length || busy() !== ''">
         @if (busy() === 'export') { <ion-spinner /> } @else { Exporter }
       </ion-button>

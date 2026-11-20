@@ -7,3 +7,8 @@ ion-toolbar{--background:var(--ion-color-mint-light);--min-height:62px}.observat
 .dose{margin:12px 0;padding:10px 12px;border:1px solid var(--app-border);border-radius:12px;min-width:0}
 .dose legend{padding:0 4px;color:var(--ion-color-forest);font-size:.82rem;font-weight:700}
 .product{margin:8px 0;padding:8px 10px;border-left:3px solid var(--ion-color-warning-border)}
+
+/* J5.3 : suggestion de saisie (langue), même gabarit que les pastilles de choix (design.md 5.4). */
+.suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;color:var(--ion-color-medium);font-size:.8rem}
+.suggestions .chip{min-height:44px;padding:8px 14px;border:1px solid #e1ebe6;border-radius:99px;background:#f8f9f5;color:#586b64;font:inherit;font-size:.82rem;cursor:pointer}
+.suggestions .chip:focus-visible{outline:3px solid var(--ion-color-primary);outline-offset:2px}

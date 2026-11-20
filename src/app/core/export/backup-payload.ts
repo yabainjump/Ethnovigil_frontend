@@ -4,7 +4,9 @@ import type { SurveyBundle } from './survey-datasets';
 
 /** Contenu en clair d’une sauvegarde, avant chiffrement (ADR-0020). */
 export const BACKUP_DATA_FORMAT = 'ethnovigil-data';
-export const BACKUP_DATA_VERSION = 1;
+/** Version 2 : champs de la fiche terrain J5.3 (ADR-0021). La version 1 (J5.2) reste restaurable. */
+export const BACKUP_DATA_VERSION = 2;
+const READABLE_DATA_VERSIONS: readonly number[] = [1, 2];
 const MAX_SURVEYS = 10_000;
 const MAX_OBSERVATIONS = 100_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -31,7 +33,7 @@ export function buildBackupData(bundles: readonly SurveyBundle[]): BackupData {
 /** Valide et normalise un contenu déchiffré; rien n’est écrit tant que l’ensemble n’est pas valide. */
 export function parseBackupData(value: unknown): BackupData {
   const data = value as Partial<BackupData> | null;
-  if (!data || data.format !== BACKUP_DATA_FORMAT || data.version !== BACKUP_DATA_VERSION) throw new BackupDataError('Contenu de sauvegarde non reconnu.');
+  if (!data || data.format !== BACKUP_DATA_FORMAT || !READABLE_DATA_VERSIONS.includes(Number(data.version))) throw new BackupDataError('Contenu de sauvegarde non reconnu.');
   if (!Array.isArray(data.surveys) || !Array.isArray(data.observations)) throw new BackupDataError('Contenu de sauvegarde incomplet.');
   if (data.surveys.length > MAX_SURVEYS || data.observations.length > MAX_OBSERVATIONS) throw new BackupDataError('Sauvegarde trop volumineuse.');
   const surveys = data.surveys.map(parseSurvey);
@@ -69,7 +71,8 @@ function parseObservation(raw: unknown): BotanicalObservation {
   const id = uuid(item['id']);
   const sources = (Array.isArray(item['sources']) ? item['sources'] : []).slice(0, 100).map((value) => {
     const source = record(value);
-    return { id: uuid(source['id']), observationId: id, type: str(source['type'], 24) as InformationSource['type'], respondentAlias: str(source['respondentAlias'], 120),
+    // Les champs J5.3 sont repris tels quels puis bornés par normalizeObservationAggregate.
+    return { ...(source as Partial<InformationSource>), id: uuid(source['id']), observationId: id, type: str(source['type'], 24) as InformationSource['type'], respondentAlias: str(source['respondentAlias'], 120),
       collectedAt: date(source['collectedAt']), consent: str(source['consent'], 24) as InformationSource['consent'], provenanceNotes: str(source['provenanceNotes'], 4000) };
   });
   const rawLocation = item['location'] ? record(item['location']) : undefined;
@@ -89,7 +92,8 @@ function parseObservation(raw: unknown): BotanicalObservation {
     identificationNotes: str(item['identificationNotes'], 4000), generalDescription: str(item['generalDescription'], 10_000), leavesDescription: str(item['leavesDescription'], 10_000),
     flowersDescription: str(item['flowersDescription'], 10_000), fruitsDescription: str(item['fruitsDescription'], 10_000), barkOrStemDescription: str(item['barkOrStemDescription'], 10_000),
     rootsDescription: str(item['rootsDescription'], 10_000), observedHabitat: str(item['observedHabitat'], 4000), plantCondition: str(item['plantCondition'], 2000),
-    additionalNotes: str(item['additionalNotes'], 10_000), revision: positive(item['revision']), syncStatus: 'local-only', photos: [], sources, location,
+    additionalNotes: str(item['additionalNotes'], 10_000), revision: positive(item['revision']), syncStatus: 'local-only', photos: [],
+    sources: sources as InformationSource[], location,
     uses: uses as unknown as BotanicalObservation['uses'], adverseEvents: adverseEvents as unknown as BotanicalObservation['adverseEvents'],
     serverRevision: undefined, syncOwnerId: undefined, deletedAt: undefined,
   });

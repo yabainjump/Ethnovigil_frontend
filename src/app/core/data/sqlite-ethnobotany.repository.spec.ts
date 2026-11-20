@@ -1,5 +1,5 @@
 import type { SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
-import type { BotanicalObservation } from '../models/observation.model';
+import { normalizeAdverseEvent, normalizeSource, normalizeUse, observationFieldDefaults, type BotanicalObservation } from '../models/observation.model';
 import { openSqliteConnection, SqliteEthnobotanyRepository } from './sqlite-ethnobotany.repository';
 
 describe('openSqliteConnection', () => {
@@ -88,9 +88,10 @@ describe('SqliteEthnobotanyRepository transactions', () => {
     const repository = Object.create(SqliteEthnobotanyRepository.prototype) as SqliteEthnobotanyRepository;
     (repository as unknown as { databasePromise: Promise<SQLiteDBConnection> }).databasePromise = Promise.resolve(database);
     const observation = makeObservation();
-    observation.adverseEvents = [{ id: 'event-id', observationId: 'observation-id', relatedUseId: 'use-id', reportedTerm: '« mal au ventre »', bodySystem: 'digestive',
+    observation.adverseEvents = [normalizeAdverseEvent({ id: 'event-id', observationId: 'observation-id', relatedUseId: 'use-id', reportedTerm: '« mal au ventre »', bodySystem: 'digestive',
       onsetPeriod: '', onsetDelay: '2 h', duration: '', perceivedIntensity: '', evolution: 'resolved', plantContinuation: 'stopped', rechallenge: 'unknown', severity: 'mild',
-      consequences: ['plant-stopped'], consequenceNotes: '', concomitantStatus: 'none', concomitantProducts: [], otherFactors: '', notes: '' }];
+      consequences: ['plant-stopped'], consequenceNotes: '', concomitantStatus: 'none', concomitantProducts: [], otherFactors: '', notes: '',
+      bodySystems: ['digestive', 'hepatic'], onsetCategory: 'early', patientAgeValue: 3, patientAgeUnit: 'months', pregnancy: 'no' })];
 
     await repository.updateObservation(observation);
 
@@ -100,6 +101,15 @@ describe('SqliteEthnobotanyRepository transactions', () => {
     const useInsert = statements.find((item) => item.sql.includes('INSERT INTO ethnobotanical_uses ('));
     expect(useInsert?.values).toEqual(expect.arrayContaining(['["leaf"]', '["decoction"]', '["oral"]', 'not-asked']));
     expect(statements.find((item) => item.sql.includes('UPDATE observations SET'))?.values).toContain('["wild"]');
+    // J5.3 : champs de la fiche terrain dans la colonne JSON fiche_details (schéma v6).
+    expect(eventInsert?.sql).toContain('fiche_details');
+    const eventDetails = JSON.parse(String(eventInsert?.values.at(-1))) as Record<string, unknown>;
+    expect(eventDetails).toMatchObject({ bodySystems: ['digestive', 'hepatic'], onsetCategory: 'early', patientAgeGroup: 'infant', pregnancy: 'no' });
+    expect(eventInsert?.values).toContain('digestive');
+    const sourceInsert = statements.find((item) => item.sql.includes('INSERT INTO information_sources ('));
+    expect(JSON.parse(String(sourceInsert?.values.at(-1)))).toMatchObject({ informantProfile: 'traditional-healer', informantAgeGroup: '40-44' });
+    const observationUpdate = statements.find((item) => item.sql.includes('UPDATE observations SET'));
+    expect(JSON.parse(String(observationUpdate?.values.at(-2)))).toMatchObject({ formNumber: 'F-012', harvestPlaces: ['forest'] });
   });
 
   it('writes the observation and its outbox operation in the same transaction', async () => {
@@ -127,10 +137,11 @@ function makeObservation(): BotanicalObservation {
     identificationCertainty: 'unknown', identificationStatus: 'unknown', identificationNotes: '', lifeForm: 'unknown',
     generalDescription: '', leavesDescription: '', flowersDescription: '', fruitsDescription: '', barkOrStemDescription: '',
     rootsDescription: '', observedHabitat: '', plantCondition: '', additionalNotes: '', revision: 1, syncStatus: 'pending',
-    uses: [{ id: 'use-id', observationId: 'observation-id', category: '', reportedIndication: '', plantPart: '', reportedPreparation: '', reportedAdministration: '', reportedFrequency: '', reportedPrecautions: '', notes: '',
-      plantParts: ['leaf'], preparationMethods: ['decoction'], administrationRoutes: ['oral'], plantQuantity: '', preparedQuantity: '', administeredQuantity: '', useDuration: '', doseStatus: 'not-asked' }],
-    sources: [{ id: 'source-id', observationId: 'observation-id', type: 'direct-observation', respondentAlias: '', collectedAt: now, consent: 'not-applicable', provenanceNotes: '' }],
+    uses: [normalizeUse({ id: 'use-id', observationId: 'observation-id', category: '', reportedIndication: '', plantPart: '', reportedPreparation: '', reportedAdministration: '', reportedFrequency: '', reportedPrecautions: '', notes: '',
+      plantParts: ['leaf'], preparationMethods: ['decoction'], administrationRoutes: ['oral'], plantQuantity: '', preparedQuantity: '', administeredQuantity: '', useDuration: '', doseStatus: 'not-asked' })],
+    sources: [normalizeSource({ id: 'source-id', observationId: 'observation-id', type: 'direct-observation', respondentAlias: '', collectedAt: now, consent: 'not-applicable', provenanceNotes: '',
+      informantProfile: 'traditional-healer', informantAgeYears: 42 })],
     location: { observationId: 'observation-id', latitude: 0, longitude: 0, capturedAt: now, acquisitionMode: 'manual', notes: '' },
-    photos: [], plantOrigins: ['wild'], adverseEvents: [],
+    photos: [], plantOrigins: ['wild'], adverseEvents: [], ...observationFieldDefaults(), formNumber: 'F-012', harvestPlaces: ['forest'],
   };
 }

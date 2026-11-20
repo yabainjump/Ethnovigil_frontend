@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ETHNOBOTANY_REPOSITORY } from '../data/ethnobotany.repository';
-import type { AdverseEvent, BotanicalObservation, ObservationInput } from '../models/observation.model';
+import { normalizeAdverseEvent, normalizeObservationAggregate, normalizeSource, normalizeUse, type AdverseEvent, type BotanicalObservation, type ObservationInput } from '../models/observation.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyInput, SurveyStatus } from '../models/survey.model';
 import { SyncTriggerService } from './sync-engine.service';
 
@@ -71,20 +71,31 @@ export class SurveyStoreService {
   async saveObservation(input: ObservationInput, existing?: BotanicalObservation): Promise<BotanicalObservation> {
     const now = new Date().toISOString();
     const id = existing?.id ?? crypto.randomUUID();
+    await this.assertUniqueFormNumber(input.surveyId, input.formNumber, id);
     // Un identifiant porté par le formulaire reste stable même si un usage précédent est retiré.
-    const uses = input.uses.map((item, index) => ({ ...item, id: item.id ?? existing?.uses[index]?.id ?? crypto.randomUUID(), observationId: id }));
-    const observation: BotanicalObservation = {
+    const uses = input.uses.map((item, index) => normalizeUse({ ...item, id: item.id ?? existing?.uses[index]?.id ?? crypto.randomUUID(), observationId: id }));
+    const observation: BotanicalObservation = normalizeObservationAggregate({
       ...input, id, createdAt: existing?.createdAt ?? now, updatedAt: now, revision: (existing?.revision ?? 0) + 1,
       syncStatus: existing?.syncStatus ?? 'local-only', photos: existing?.photos ?? [],
       location: input.location ? { ...input.location, observationId: id } : undefined,
       uses,
       adverseEvents: consistentAdverseEvents(input.adverseEvents, new Set(uses.map((item) => item.id)), id),
-      sources: input.sources.map((item, index) => ({ ...item, id: existing?.sources[index]?.id ?? crypto.randomUUID(), observationId: id })),
-    };
+      sources: input.sources.map((item, index) => normalizeSource({ ...item, id: existing?.sources[index]?.id ?? crypto.randomUUID(), observationId: id })),
+    });
     existing ? await this.repository.updateObservation(observation) : await this.repository.createObservation(observation);
     await this.refresh();
     this.syncTrigger.request();
     return observation;
+  }
+
+  /** Le numéro de fiche papier est facultatif, mais unique dans une enquête (ADR-0021). */
+  private async assertUniqueFormNumber(surveyId: string, formNumber: string, observationId: string): Promise<void> {
+    const wanted = formNumber.trim().toLocaleLowerCase('fr');
+    if (!wanted) return;
+    const siblings = await this.repository.listObservations(surveyId);
+    if (siblings.some((item) => item.id !== observationId && !item.deletedAt && item.formNumber.trim().toLocaleLowerCase('fr') === wanted)) {
+      throw new DuplicateFormNumberError();
+    }
   }
 
   createCode(): string { return `ENQ-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`; }
@@ -105,10 +116,14 @@ function cleanSurveyInput(input: SurveyInput): SurveyInput {
 export function consistentAdverseEvents(events: ObservationInput['adverseEvents'], useIds: Set<string>, observationId: string): AdverseEvent[] {
   return events.filter((item) => item.reportedTerm.trim()).map((item) => {
     const consequences = item.consequences.includes('none') && item.consequences.length > 1 ? item.consequences.filter((value) => value !== 'none') : item.consequences;
-    return {
+    return normalizeAdverseEvent({
       ...item, id: item.id ?? crypto.randomUUID(), observationId, reportedTerm: item.reportedTerm.trim(), consequences,
       relatedUseId: item.relatedUseId && useIds.has(item.relatedUseId) ? item.relatedUseId : null,
       concomitantProducts: item.concomitantStatus === 'reported' ? item.concomitantProducts.filter((product) => product.name.trim()) : [],
-    };
+    });
   });
+}
+
+export class DuplicateFormNumberError extends Error {
+  constructor() { super('Ce numéro de fiche est déjà utilisé dans cette enquête.'); }
 }

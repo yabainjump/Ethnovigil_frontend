@@ -6,13 +6,16 @@ export const PLANT_PART_OPTIONS = [
   ['flower', 'Fleur'], ['bulb', 'Bulbe'], ['rhizome', 'Rhizome'], ['whole-plant', 'Plante entière'], ['other', 'Autre'], ['unknown', 'Non précisé'],
 ] as const satisfies readonly Option[];
 
+// J5.3 (ADR-0021) : valeurs ajoutées en fin de liste; les valeurs existantes ne changent pas, seuls des libellés évoluent.
 export const PREPARATION_OPTIONS = [
-  ['infusion', 'Infusion'], ['decoction', 'Décoction'], ['maceration', 'Macération'], ['powder', 'Poudre'], ['juice', 'Jus'],
-  ['poultice', 'Cataplasme'], ['direct-application', 'Application directe'], ['inhalation', 'Inhalation'], ['other', 'Autre'], ['unknown', 'Non précisé'],
+  ['infusion', 'Infusion'], ['decoction', 'Décoction'], ['maceration', 'Macération'], ['cold-water-maceration', 'Macération à froid dans l’eau'],
+  ['alcohol-maceration', 'Macération alcoolique (vin de palme, arki)'], ['powder', 'Trituration ou poudre'], ['juice', 'Jus'],
+  ['poultice', 'Cataplasme ou usage externe'], ['direct-application', 'Application directe'], ['inhalation', 'Inhalation'], ['other', 'Autre'], ['unknown', 'Non précisé'],
 ] as const satisfies readonly Option[];
 
 export const ROUTE_OPTIONS = [
-  ['oral', 'Orale'], ['cutaneous', 'Cutanée'], ['ocular', 'Oculaire'], ['nasal', 'Nasale'], ['inhaled', 'Inhalée'], ['other', 'Autre'], ['unknown', 'Non précisée'],
+  ['oral', 'Orale'], ['cutaneous', 'Cutanée ou friction'], ['rectal', 'Rectale (lavement)'], ['ocular', 'Oculaire'], ['auricular', 'Auriculaire'],
+  ['nasal', 'Nasale'], ['inhaled', 'Inhalée'], ['other', 'Autre'], ['unknown', 'Non précisée'],
 ] as const satisfies readonly Option[];
 
 export const DOSE_STATUS_OPTIONS = [
@@ -31,7 +34,8 @@ export const BODY_SYSTEM_OPTIONS = [
 ] as const satisfies readonly Option[];
 
 export const EVOLUTION_OPTIONS = [
-  ['unknown', 'Inconnue'], ['resolved', 'Disparue'], ['improving', 'En amélioration'], ['persisting', 'Persistante'], ['worsening', 'En aggravation'],
+  ['unknown', 'Inconnue'], ['recovered', 'Guérison sans séquelle'], ['resolved', 'Disparue (épisode unique, ne s’est plus reproduit)'],
+  ['improving', 'En amélioration'], ['persisting', 'Persistante'], ['worsening', 'En aggravation'], ['sequelae', 'Séquelles'], ['death', 'Décès'],
 ] as const satisfies readonly Option[];
 
 export const CONTINUATION_OPTIONS = [
@@ -60,6 +64,61 @@ export const CONCOMITANT_TYPE_OPTIONS = [
   ['food', 'Aliment particulier'], ['alcohol-substance', 'Alcool ou autre substance'], ['other', 'Autre'],
 ] as const satisfies readonly Option[];
 
+// Fiche d’enquête terrain — J5.3 (ADR-0021).
+export const HARVEST_PLACE_OPTIONS = [
+  ['forest', 'Forêt'], ['field-garden', 'Champ ou jardin'], ['roadside-fallow', 'Bord de route ou jachère'], ['market', 'Marché'],
+  ['other', 'Autre'], ['unknown', 'Inconnu'],
+] as const satisfies readonly Option[];
+
+export const HARVEST_SEASON_OPTIONS = [
+  ['unknown', 'Non renseignée'], ['dry-season', 'Saison sèche'], ['rainy-season', 'Saison des pluies'], ['all-year', 'Toute l’année'],
+] as const satisfies readonly Option[];
+
+export const INFORMANT_PROFILE_OPTIONS = [
+  ['unknown', 'Non renseigné'], ['traditional-healer', 'Tradipraticien ou herboriste'], ['market-vendor', 'Vendeur de plantes au marché'],
+  ['patient-household', 'Patient ou ménage'], ['health-professional', 'Professionnel de santé'], ['other', 'Autre'],
+] as const satisfies readonly Option[];
+
+export const SEX_OPTIONS = [
+  ['unknown', 'Non renseigné'], ['male', 'Masculin'], ['female', 'Féminin'],
+] as const satisfies readonly Option[];
+
+export const KNOWLEDGE_ANSWER_OPTIONS = [
+  ['not-asked', 'Non abordé'], ['yes', 'Oui'], ['no', 'Non'], ['dont-know', 'Ne sait pas'],
+] as const satisfies readonly Option[];
+
+export const MIXTURE_STATUS_OPTIONS = [
+  ['unknown', 'Non renseigné'], ['single', 'Plante utilisée seule'], ['mixture', 'En mélange'],
+] as const satisfies readonly Option[];
+
+export const MIXTURE_SUBSTANCE_OPTIONS = [
+  ['honey', 'Miel'], ['salt', 'Sel'], ['lemon', 'Citron'], ['alcohol', 'Alcool'], ['other', 'Autre'],
+] as const satisfies readonly Option[];
+
+export const MIXTURE_FREQUENCY_OPTIONS = [
+  ['unknown', 'Non renseignée'], ['always', 'Toujours'], ['often', 'Souvent'], ['sometimes', 'Parfois'],
+] as const satisfies readonly Option[];
+
+export const ONSET_CATEGORY_OPTIONS = [
+  ['unknown', 'Inconnu'], ['immediate', 'Immédiat (moins de 2 h)'], ['early', 'Précoce (2 à 24 h)'], ['late', 'Tardif (plus de 24 h ou prises répétées)'],
+] as const satisfies readonly Option[];
+
+export const DOSE_COMPARISON_OPTIONS = [
+  ['unknown', 'Inconnue'], ['same', 'Identique à la dose habituelle'], ['higher', 'Supérieure'], ['lower', 'Inférieure'],
+] as const satisfies readonly Option[];
+
+export const YES_NO_UNKNOWN_OPTIONS = [
+  ['unknown', 'Non renseigné'], ['yes', 'Oui'], ['no', 'Non'],
+] as const satisfies readonly Option[];
+
+export const AGE_UNIT_OPTIONS = [
+  ['years', 'ans'], ['months', 'mois'], ['days', 'jours'],
+] as const satisfies readonly Option[];
+
+/** Localités de la fiche, proposées en suggestion; la saisie libre reste possible. */
+export const SUGGESTED_LOCALITIES = ['Bangangté', 'Bazou', 'Banekane', 'Banngoulap'] as const;
+export const SUGGESTED_LANGUAGES = ['Medumba'] as const;
+
 type Values<T extends readonly Option[]> = T[number][0];
 export type PlantPart = Values<typeof PLANT_PART_OPTIONS>;
 export type PreparationMethod = Values<typeof PREPARATION_OPTIONS>;
@@ -74,6 +133,18 @@ export type Severity = Values<typeof SEVERITY_OPTIONS>;
 export type EventConsequence = Values<typeof CONSEQUENCE_OPTIONS>;
 export type ConcomitantStatus = Values<typeof CONCOMITANT_STATUS_OPTIONS>;
 export type ConcomitantType = Values<typeof CONCOMITANT_TYPE_OPTIONS>;
+export type HarvestPlace = Values<typeof HARVEST_PLACE_OPTIONS>;
+export type HarvestSeason = Values<typeof HARVEST_SEASON_OPTIONS>;
+export type InformantProfile = Values<typeof INFORMANT_PROFILE_OPTIONS>;
+export type Sex = Values<typeof SEX_OPTIONS>;
+export type KnowledgeAnswer = Values<typeof KNOWLEDGE_ANSWER_OPTIONS>;
+export type MixtureStatus = Values<typeof MIXTURE_STATUS_OPTIONS>;
+export type MixtureSubstance = Values<typeof MIXTURE_SUBSTANCE_OPTIONS>;
+export type MixtureFrequency = Values<typeof MIXTURE_FREQUENCY_OPTIONS>;
+export type OnsetCategory = Values<typeof ONSET_CATEGORY_OPTIONS>;
+export type DoseComparison = Values<typeof DOSE_COMPARISON_OPTIONS>;
+export type YesNoUnknown = Values<typeof YES_NO_UNKNOWN_OPTIONS>;
+export type AgeUnit = Values<typeof AGE_UNIT_OPTIONS>;
 
 export const MAX_ADVERSE_EVENTS = 50;
 export const MAX_CONCOMITANT_PRODUCTS = 20;

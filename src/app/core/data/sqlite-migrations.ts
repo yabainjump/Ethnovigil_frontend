@@ -1,7 +1,7 @@
 import type { capSQLiteVersionUpgrade } from '@capacitor-community/sqlite';
 
 export const SQLITE_DATABASE_NAME = 'ethnovigil';
-export const SQLITE_SCHEMA_VERSION = 5;
+export const SQLITE_SCHEMA_VERSION = 6;
 
 export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
   toVersion: 1,
@@ -127,5 +127,14 @@ export const SQLITE_MIGRATIONS: capSQLiteVersionUpgrade[] = [{
       FOREIGN KEY (observation_id) REFERENCES observations(id) ON DELETE CASCADE
     );`,
     'CREATE INDEX IF NOT EXISTS idx_adverse_events_observation ON adverse_events(observation_id, position);',
+  ],
+}, {
+  // J5.3 (ADR-0021) : champs de la fiche terrain, regroupés en JSON par ligne. Migration additive, sans réécriture.
+  toVersion: 6,
+  statements: [
+    `ALTER TABLE observations ADD COLUMN fiche_details TEXT NOT NULL DEFAULT '{}';`,
+    `ALTER TABLE ethnobotanical_uses ADD COLUMN fiche_details TEXT NOT NULL DEFAULT '{}';`,
+    `ALTER TABLE information_sources ADD COLUMN fiche_details TEXT NOT NULL DEFAULT '{}';`,
+    `ALTER TABLE adverse_events ADD COLUMN fiche_details TEXT NOT NULL DEFAULT '{}';`,
   ],
 }];

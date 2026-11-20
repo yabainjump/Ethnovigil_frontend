@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonSpinner, IonTextarea, IonTitle, IonToolbar, ToastController } from '@ionic/angular';
+import { SUGGESTED_LOCALITIES } from '../../core/models/field-vocabulary';
 import type { Survey } from '../../core/models/survey.model';
 import { SurveyStoreService } from '../../core/services/survey-store.service';
 import type { SurveyCreationIdentity } from '../../core/services/survey-store.service';
@@ -11,6 +12,8 @@ export class SurveyFormPage {
   private readonly route = inject(ActivatedRoute); private readonly router = inject(Router); private readonly toast = inject(ToastController); private readonly store = inject(SurveyStoreService);
   readonly saving = signal(false); readonly loading = signal(false); readonly loadError = signal(false); existing?: Survey;
   private pendingCreation?: SurveyCreationIdentity;
+  /** Localités de la fiche terrain (ADR-0021), proposées sans empêcher la saisie libre. */
+  readonly suggestedLocalities = SUGGESTED_LOCALITIES;
   readonly form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(160)] }),
     investigatorName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)] }),

@@ -1,5 +1,5 @@
 import { Injectable, type OnDestroy } from '@angular/core';
-import { normalizeObservationAggregate, type BotanicalObservation, type BotanicalPhoto, type EthnobotanicalUse, type InformationSource, type ObservationLocation } from '../models/observation.model';
+import { normalizeObservationAggregate, normalizeSource, observationFieldDefaults, type BotanicalObservation, type BotanicalPhoto, type EthnobotanicalUse, type InformationSource, type ObservationLocation } from '../models/observation.model';
 import type { LegacySurveyDraft } from '../models/survey-draft.model';
 import type { DashboardStatistics, Survey, SurveyFilters, SurveyStatus } from '../models/survey.model';
 import type { EthnobotanyRepository } from './ethnobotany.repository';
@@ -532,11 +532,12 @@ export class IndexedDbEthnobotanyRepository implements EthnobotanyRepository, On
         lifeForm: 'unknown', generalDescription: '', leavesDescription: '', flowersDescription: '', fruitsDescription: '', barkOrStemDescription: '',
         rootsDescription: '', observedHabitat: '', plantCondition: '', additionalNotes: cleanText(legacy.notes), revision: 1,
         syncStatus: 'local-only', uses: [], sources: [], photos: [], plantOrigins: [], adverseEvents: [], legacyId: legacy.id,
+        ...observationFieldDefaults(),
       };
-      const source: InformationSource = {
+      const source: InformationSource = normalizeSource({
         id: sourceId, observationId, type: 'other', respondentAlias: '', collectedAt: timestamp,
         consent: 'not-documented', provenanceNotes: 'Import automatique depuis le format local des jalons 1/1.5.',
-      };
+      });
       transaction.objectStore(STORES.surveys).add(survey);
       transaction.objectStore(STORES.observations).add(observation);
       transaction.objectStore(STORES.sources).add(source);

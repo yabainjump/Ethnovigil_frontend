@@ -9,3 +9,9 @@ ion-input, ion-textarea { --border-color: var(--app-border); --border-color-focu
 .error-card { padding: 32px 20px; border: 1px solid var(--ion-color-warning-border); border-radius: var(--app-card-radius); background: #fff; text-align: center; }.error-card > ion-icon { color: var(--ion-color-warning); font-size: 40px; }.error-card h1 { font-size: 20px; }.error-card p { color: var(--ion-color-medium); }.error-card ion-button { --background: var(--ion-color-forest); }
 @media (max-width: 520px) { .identity-card { grid-template-columns: 1fr; } form { padding: 16px; } }
 @media (max-width: 350px) { form { grid-template-columns:1fr; }.field.wide,.submit{grid-column:auto} }
+
+
+/* J5.3 : localités proposées par la fiche terrain (design.md 5.4). */
+.suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.suggestions .chip{min-height:44px;padding:8px 14px;border:1px solid #e1ebe6;border-radius:9999px;background:#f8f9f5;color:#586b64;font:inherit;font-size:.82rem;line-height:1.2;cursor:pointer}
+.suggestions .chip:focus-visible{outline:3px solid var(--ion-color-primary);outline-offset:2px}

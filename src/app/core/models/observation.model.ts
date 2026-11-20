@@ -1,11 +1,16 @@
 import type { SyncStatus } from './survey.model';
 import {
-  type AdministrationRoute, type BodySystem, type ConcomitantStatus, type ConcomitantType, type DoseStatus, type EventConsequence,
-  type EventEvolution, type PlantContinuation, type PlantOrigin, type PlantPart, type PreparationMethod, type RechallengeOutcome, type Severity,
-  BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS, DOSE_STATUS_OPTIONS,
-  EVOLUTION_OPTIONS, MAX_ADVERSE_EVENTS, MAX_CONCOMITANT_PRODUCTS, PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS,
-  RECHALLENGE_OPTIONS, ROUTE_OPTIONS, SEVERITY_OPTIONS, allowedValue, allowedValues,
+  type AdministrationRoute, type AgeUnit, type BodySystem, type ConcomitantStatus, type ConcomitantType, type DoseComparison, type DoseStatus,
+  type EventConsequence, type EventEvolution, type HarvestPlace, type HarvestSeason, type InformantProfile, type KnowledgeAnswer,
+  type MixtureFrequency, type MixtureStatus, type MixtureSubstance, type OnsetCategory, type PlantContinuation, type PlantOrigin, type PlantPart,
+  type PreparationMethod, type RechallengeOutcome, type Severity, type Sex, type YesNoUnknown,
+  AGE_UNIT_OPTIONS, BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS,
+  DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
+  KNOWLEDGE_ANSWER_OPTIONS, MAX_ADVERSE_EVENTS, MAX_CONCOMITANT_PRODUCTS, MIXTURE_FREQUENCY_OPTIONS, MIXTURE_STATUS_OPTIONS,
+  MIXTURE_SUBSTANCE_OPTIONS, ONSET_CATEGORY_OPTIONS, PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS, RECHALLENGE_OPTIONS,
+  ROUTE_OPTIONS, SEVERITY_OPTIONS, SEX_OPTIONS, YES_NO_UNKNOWN_OPTIONS, allowedValue, allowedValues,
 } from './field-vocabulary';
+import { AGE_LIMITS, type AgeGroup, resolveAgeGroup } from './age-groups';
 
 export type IdentificationStatus = 'unknown' | 'provisional' | 'confirmed';
 export type IdentificationCertainty = 'unknown' | 'low' | 'medium' | 'high';
@@ -36,6 +41,11 @@ export interface EthnobotanicalUse {
   administeredQuantity: string;
   useDuration: string;
   doseStatus: DoseStatus;
+  // J5.3 (ADR-0021) : plante seule ou en mélange.
+  mixtureStatus: MixtureStatus;
+  mixturePlants: string;
+  mixtureSubstances: MixtureSubstance[];
+  mixtureFrequency: MixtureFrequency;
 }
 
 export interface ConcomitantProduct {
@@ -51,7 +61,10 @@ export interface AdverseEvent {
   observationId: string;
   relatedUseId: string | null;
   reportedTerm: string;
+  /** Premier système de `bodySystems`, conservé pour les clients J5 (choix unique). */
   bodySystem: BodySystem;
+  bodySystems: BodySystem[];
+  onsetCategory: OnsetCategory;
   onsetPeriod: string;
   onsetDelay: string;
   duration: string;
@@ -66,6 +79,17 @@ export interface AdverseEvent {
   concomitantProducts: ConcomitantProduct[];
   otherFactors: string;
   notes: string;
+  // J5.3 (ADR-0021) : dose au moment de l’effet et profil du patient.
+  doseAtEvent: string;
+  doseComparison: DoseComparison;
+  intakesBeforeEvent: number | null;
+  treatmentDurationDays: number | null;
+  patientAgeValue: number | null;
+  patientAgeUnit: AgeUnit;
+  patientAgeGroup: AgeGroup;
+  pregnancy: YesNoUnknown;
+  pregnancyMonth: number | null;
+  breastfeeding: YesNoUnknown;
 }
 
 export interface InformationSource {
@@ -76,6 +100,15 @@ export interface InformationSource {
   collectedAt: string;
   consent: ConsentStatus;
   provenanceNotes: string;
+  // J5.3 (ADR-0021) : profil de l’informateur et questions de connaissance.
+  informantProfile: InformantProfile;
+  informantSex: Sex;
+  informantAgeYears: number | null;
+  informantAgeGroup: AgeGroup;
+  pregnancyAdvice: KnowledgeAnswer;
+  pregnancyAdvicePlants: string;
+  childAdvice: KnowledgeAnswer;
+  childAdvicePlants: string;
 }
 
 export interface ObservationLocation {
@@ -130,6 +163,12 @@ export interface BotanicalObservation {
   plantCondition: string;
   additionalNotes: string;
   plantOrigins: PlantOrigin[];
+  // J5.3 (ADR-0021) : numéro de fiche papier, lieu et période de récolte.
+  formNumber: string;
+  harvestPlaces: HarvestPlace[];
+  harvestVillage: string;
+  harvestSeason: HarvestSeason;
+  harvestMonth: number | null;
   revision: number;
   syncStatus: SyncStatus;
   serverRevision?: number;
@@ -152,6 +191,30 @@ export type ObservationInput = Omit<BotanicalObservation,
   };
 
 const text = (value: unknown, max: number): string => typeof value === 'string' ? value.slice(0, max) : '';
+/** Entier borné ou `null`; une valeur hors bornes n’est pas tronquée mais retirée. */
+export const boundedInteger = (value: unknown, min: number, max: number): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
+
+/** Valeurs neutres des champs de fiche J5.3 pour une observation créée sans eux (import historique). */
+export function observationFieldDefaults(): Pick<BotanicalObservation, 'formNumber' | 'harvestPlaces' | 'harvestVillage' | 'harvestSeason' | 'harvestMonth'> {
+  return { formNumber: '', harvestPlaces: [], harvestVillage: '', harvestSeason: 'unknown', harvestMonth: null };
+}
+
+/** Champs J5.3 par entité; SQLite les range dans une colonne JSON `fiche_details` (schéma v6). */
+export const OBSERVATION_FICHE_KEYS = ['formNumber', 'harvestPlaces', 'harvestVillage', 'harvestSeason', 'harvestMonth'] as const;
+export const SOURCE_FICHE_KEYS = ['informantProfile', 'informantSex', 'informantAgeYears', 'informantAgeGroup', 'pregnancyAdvice', 'pregnancyAdvicePlants', 'childAdvice', 'childAdvicePlants'] as const;
+export const USE_FICHE_KEYS = ['mixtureStatus', 'mixturePlants', 'mixtureSubstances', 'mixtureFrequency'] as const;
+export const EVENT_FICHE_KEYS = ['bodySystems', 'onsetCategory', 'doseAtEvent', 'doseComparison', 'intakesBeforeEvent', 'treatmentDurationDays',
+  'patientAgeValue', 'patientAgeUnit', 'patientAgeGroup', 'pregnancy', 'pregnancyMonth', 'breastfeeding'] as const;
+
+export function pickDetails<T extends object>(value: T, keys: readonly string[]): Record<string, unknown> {
+  const source = value as Record<string, unknown>;
+  return Object.fromEntries(keys.filter((key) => key in source).map((key) => [key, source[key]]));
+}
+
+export const MAX_FORM_NUMBER_LENGTH = 40;
+export const MAX_INTAKES = 1000;
+export const MAX_TREATMENT_DAYS = 3650;
 
 /** Complète un usage antérieur à J5.1 avec des valeurs neutres, sans toucher aux champs libres. */
 export function normalizeUse(raw: Partial<EthnobotanicalUse> & Pick<EthnobotanicalUse, 'id' | 'observationId'>): EthnobotanicalUse {
@@ -164,7 +227,39 @@ export function normalizeUse(raw: Partial<EthnobotanicalUse> & Pick<Ethnobotanic
     administrationRoutes: allowedValues(ROUTE_OPTIONS, raw.administrationRoutes), plantQuantity: text(raw.plantQuantity, 200),
     preparedQuantity: text(raw.preparedQuantity, 200), administeredQuantity: text(raw.administeredQuantity, 200),
     useDuration: text(raw.useDuration, 200), doseStatus: allowedValue(DOSE_STATUS_OPTIONS, raw.doseStatus, 'not-asked'),
+    ...mixtureOf(raw),
   };
+}
+
+/** Les détails du mélange n’ont de sens que pour une plante déclarée « en mélange » (règle vérifiée aussi par l’API). */
+function mixtureOf(raw: Partial<EthnobotanicalUse>): Pick<EthnobotanicalUse, 'mixtureStatus' | 'mixturePlants' | 'mixtureSubstances' | 'mixtureFrequency'> {
+  const mixtureStatus = allowedValue(MIXTURE_STATUS_OPTIONS, raw.mixtureStatus, 'unknown');
+  if (mixtureStatus !== 'mixture') return { mixtureStatus, mixturePlants: '', mixtureSubstances: [], mixtureFrequency: 'unknown' };
+  return { mixtureStatus, mixturePlants: text(raw.mixturePlants, 500), mixtureSubstances: allowedValues(MIXTURE_SUBSTANCE_OPTIONS, raw.mixtureSubstances),
+    mixtureFrequency: allowedValue(MIXTURE_FREQUENCY_OPTIONS, raw.mixtureFrequency, 'unknown') };
+}
+
+/** Complète une source antérieure à J5.3; la tranche d’âge est recalculée à partir de l’âge réel s’il existe. */
+export function normalizeSource(raw: Partial<InformationSource> & Pick<InformationSource, 'id' | 'observationId'>): InformationSource {
+  const informantAgeYears = boundedInteger(raw.informantAgeYears, 0, AGE_LIMITS.years);
+  const pregnancyAdvice = allowedValue(KNOWLEDGE_ANSWER_OPTIONS, raw.pregnancyAdvice, 'not-asked');
+  const childAdvice = allowedValue(KNOWLEDGE_ANSWER_OPTIONS, raw.childAdvice, 'not-asked');
+  return {
+    id: raw.id, observationId: raw.observationId, type: raw.type ?? 'interview', respondentAlias: text(raw.respondentAlias, 120),
+    collectedAt: raw.collectedAt ?? '', consent: raw.consent ?? 'not-documented', provenanceNotes: text(raw.provenanceNotes, 4000),
+    informantProfile: allowedValue(INFORMANT_PROFILE_OPTIONS, raw.informantProfile, 'unknown'),
+    informantSex: allowedValue(SEX_OPTIONS, raw.informantSex, 'unknown'), informantAgeYears,
+    informantAgeGroup: resolveAgeGroup(informantAgeYears, 'years', raw.informantAgeGroup ?? 'unknown'),
+    pregnancyAdvice, pregnancyAdvicePlants: pregnancyAdvice === 'yes' ? text(raw.pregnancyAdvicePlants, 500) : '',
+    childAdvice, childAdvicePlants: childAdvice === 'yes' ? text(raw.childAdvicePlants, 500) : '',
+  };
+}
+
+/** Systèmes multiples J5.3 : une fiche J5 (choix unique) devient une liste d’un élément. */
+function bodySystemsOf(raw: Partial<AdverseEvent>): BodySystem[] {
+  if (Array.isArray(raw.bodySystems)) return allowedValues(BODY_SYSTEM_OPTIONS, raw.bodySystems).filter((value) => value !== 'unclassified');
+  const single = allowedValue(BODY_SYSTEM_OPTIONS, raw.bodySystem, 'unclassified');
+  return single === 'unclassified' ? [] : [single];
 }
 
 export function normalizeAdverseEvent(raw: Partial<AdverseEvent> & Pick<AdverseEvent, 'id' | 'observationId'>): AdverseEvent {
@@ -172,9 +267,14 @@ export function normalizeAdverseEvent(raw: Partial<AdverseEvent> & Pick<AdverseE
     id: typeof item?.id === 'string' ? item.id : crypto.randomUUID(), type: allowedValue(CONCOMITANT_TYPE_OPTIONS, item?.type, 'other'),
     name: text(item?.name, 200), notes: text(item?.notes, 500),
   })) : [];
+  const bodySystems = bodySystemsOf(raw);
+  const patientAgeUnit = allowedValue(AGE_UNIT_OPTIONS, raw.patientAgeUnit, 'years');
+  const patientAgeValue = boundedInteger(raw.patientAgeValue, 0, AGE_LIMITS[patientAgeUnit]);
+  const pregnancy = allowedValue(YES_NO_UNKNOWN_OPTIONS, raw.pregnancy, 'unknown');
   return {
     id: raw.id, observationId: raw.observationId, relatedUseId: typeof raw.relatedUseId === 'string' && raw.relatedUseId ? raw.relatedUseId : null,
-    reportedTerm: text(raw.reportedTerm, 500), bodySystem: allowedValue(BODY_SYSTEM_OPTIONS, raw.bodySystem, 'unclassified'),
+    reportedTerm: text(raw.reportedTerm, 500), bodySystem: bodySystems[0] ?? 'unclassified', bodySystems,
+    onsetCategory: allowedValue(ONSET_CATEGORY_OPTIONS, raw.onsetCategory, 'unknown'),
     onsetPeriod: text(raw.onsetPeriod, 200), onsetDelay: text(raw.onsetDelay, 200), duration: text(raw.duration, 200),
     perceivedIntensity: text(raw.perceivedIntensity, 200), evolution: allowedValue(EVOLUTION_OPTIONS, raw.evolution, 'unknown'),
     plantContinuation: allowedValue(CONTINUATION_OPTIONS, raw.plantContinuation, 'unknown'),
@@ -182,6 +282,12 @@ export function normalizeAdverseEvent(raw: Partial<AdverseEvent> & Pick<AdverseE
     consequences: allowedValues(CONSEQUENCE_OPTIONS, raw.consequences), consequenceNotes: text(raw.consequenceNotes, 1000),
     concomitantStatus: allowedValue(CONCOMITANT_STATUS_OPTIONS, raw.concomitantStatus, 'unknown'), concomitantProducts,
     otherFactors: text(raw.otherFactors, 2000), notes: text(raw.notes, 2000),
+    doseAtEvent: text(raw.doseAtEvent, 200), doseComparison: allowedValue(DOSE_COMPARISON_OPTIONS, raw.doseComparison, 'unknown'),
+    intakesBeforeEvent: boundedInteger(raw.intakesBeforeEvent, 0, MAX_INTAKES),
+    treatmentDurationDays: boundedInteger(raw.treatmentDurationDays, 0, MAX_TREATMENT_DAYS),
+    patientAgeValue, patientAgeUnit, patientAgeGroup: resolveAgeGroup(patientAgeValue, patientAgeUnit, raw.patientAgeGroup ?? 'unknown'),
+    pregnancy, pregnancyMonth: pregnancy === 'yes' ? boundedInteger(raw.pregnancyMonth, 1, 9) : null,
+    breastfeeding: allowedValue(YES_NO_UNKNOWN_OPTIONS, raw.breastfeeding, 'unknown'),
   };
 }
 
@@ -190,7 +296,11 @@ export function normalizeObservationAggregate(raw: BotanicalObservation): Botani
   return {
     ...raw,
     plantOrigins: allowedValues(PLANT_ORIGIN_OPTIONS, raw.plantOrigins),
+    formNumber: text(raw.formNumber, MAX_FORM_NUMBER_LENGTH).trim(), harvestPlaces: allowedValues(HARVEST_PLACE_OPTIONS, raw.harvestPlaces),
+    harvestVillage: text(raw.harvestVillage, 200), harvestSeason: allowedValue(HARVEST_SEASON_OPTIONS, raw.harvestSeason, 'unknown'),
+    harvestMonth: boundedInteger(raw.harvestMonth, 1, 12),
     uses: (raw.uses ?? []).map((item) => normalizeUse({ ...item, observationId: raw.id })),
+    sources: (raw.sources ?? []).map((item) => normalizeSource({ ...item, observationId: raw.id })),
     adverseEvents: (Array.isArray(raw.adverseEvents) ? raw.adverseEvents : []).slice(0, MAX_ADVERSE_EVENTS)
       .map((item) => normalizeAdverseEvent({ ...item, observationId: raw.id })),
   };

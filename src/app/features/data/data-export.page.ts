@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonSpinner, IonTitle, IonToggle, IonToolbar } from '@ionic/angular';
 import { BackupError, MIN_PASSPHRASE_LENGTH } from '../../core/export/backup-crypto';
 import { BackupDataError } from '../../core/export/backup-payload';
-import { DATASETS, type CoordinatePrecision, type DatasetKey } from '../../core/export/survey-datasets';
+import { DATASETS, DEFAULT_EXPORT_OPTIONS, type AgeExport, type CoordinatePrecision, type DatasetKey } from '../../core/export/survey-datasets';
 import { DataExportService, type RestoreReport, type SavedFile } from '../../core/services/data-export.service';
 import { ChoiceChipsComponent } from '../../shared/components/choice-chips/choice-chips.component';
 import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
@@ -29,8 +29,10 @@ export class DataExportPage {
 
   readonly exportForm = new FormGroup({
     datasets: new FormControl<string[]>(DATASETS.map(([key]) => key), { nonNullable: true }),
-    coordinates: new FormControl<CoordinatePrecision>('excluded', { nonNullable: true }),
-    includeRespondentAliases: new FormControl(true, { nonNullable: true }),
+    coordinates: new FormControl<CoordinatePrecision>(DEFAULT_EXPORT_OPTIONS.coordinates, { nonNullable: true }),
+    includeRespondentAliases: new FormControl(DEFAULT_EXPORT_OPTIONS.includeRespondentAliases, { nonNullable: true }),
+    ages: new FormControl<AgeExport>(DEFAULT_EXPORT_OPTIONS.ages, { nonNullable: true }),
+    includeSensitiveHealth: new FormControl(DEFAULT_EXPORT_OPTIONS.includeSensitiveHealth, { nonNullable: true }),
   });
   readonly backupForm = new FormGroup({
     passphrase: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(MIN_PASSPHRASE_LENGTH), Validators.maxLength(256)] }),
@@ -46,7 +48,7 @@ export class DataExportPage {
     const value = this.exportForm.getRawValue();
     if (!value.datasets.length || this.busy()) return;
     await this.run('export', async () => {
-      this.exported.set(await this.exporter.exportDatasets(value.datasets as DatasetKey[], { coordinates: value.coordinates, includeRespondentAliases: value.includeRespondentAliases }));
+      this.exported.set(await this.exporter.exportDatasets(value.datasets as DatasetKey[], { coordinates: value.coordinates, includeRespondentAliases: value.includeRespondentAliases, ages: value.ages, includeSensitiveHealth: value.includeSensitiveHealth }));
     });
   }
 
