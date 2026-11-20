@@ -1,0 +1,16 @@
+.admin-page { display: grid; gap: 16px; padding: 20px 16px 96px; }
+.panel { padding: 18px; border: 1px solid var(--app-border); border-radius: var(--app-card-radius); background: #fff; box-shadow: var(--app-shadow-level-1); min-width: 0; }
+.panel h1 { margin: 2px 0 6px; color: var(--ion-color-forest); font-size: 1.25rem; }
+.panel > p { color: var(--ion-color-medium); line-height: 1.45; }
+.eyebrow { margin: 0; color: var(--ion-color-primary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.add-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.add-form ion-button { min-height: 44px; margin-bottom: 4px; }
+.locality-list { margin: 14px 0 0; padding: 0; list-style: none; }
+.locality-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 4px 0; border-bottom: 1px solid var(--app-border); }
+.locality-list .name { min-width: 0; overflow-wrap: anywhere; color: var(--ion-color-forest); font-weight: 600; }
+.locality-list .inactive .name { color: var(--ion-color-medium); font-weight: 400; text-decoration: line-through; }
+.locality-list .actions { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
+.locality-list ion-button { min-width: 44px; min-height: 44px; margin: 0; }
+.empty, .loading { color: var(--ion-color-medium); }
+.error { color: var(--ion-color-danger); }
+.error-banner { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--ion-color-danger-surface, #fdf2f2); color: var(--ion-color-danger); font-weight: 600; }

@@ -92,6 +92,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'localities-admin',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/admin/localities-admin.page').then((m) => m.LocalitiesAdminPage),
+  },
+  {
     path: 'data-export',
     canActivate: [authenticatedGuard],
     loadComponent: () =>

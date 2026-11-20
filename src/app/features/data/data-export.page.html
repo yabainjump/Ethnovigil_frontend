@@ -55,6 +55,7 @@
     <p class="eyebrow">Récupération</p>
     <h1>Restaurer une sauvegarde</h1>
     <p>La restauration ajoute uniquement les fiches absentes de l’appareil : aucune donnée existante n’est remplacée. Synchronisez avant de restaurer lorsque c’est possible.</p>
+    <p class="hint">Choisissez le fichier avec le bouton ci-dessous (dossier Documents › EthnoVigil). Le toucher depuis l’application Fichiers du téléphone ne l’ouvre pas.</p>
     <form [formGroup]="restoreForm" (ngSubmit)="restore()">
       <label class="file-input">Fichier de sauvegarde (.evbackup)<input type="file" accept=".evbackup,application/json,application/octet-stream" (change)="selectRestoreFile($event)" /></label>
       <app-field-label label="Phrase secrète"><ion-input type="password" formControlName="passphrase" fill="outline" autocomplete="current-password" /></app-field-label>

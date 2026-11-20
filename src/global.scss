@@ -89,3 +89,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(31, 122, 140, 0.
 }
 @media (max-width: 340px) { .dashboard-page .stats-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+
+/* J5 : une valeur choisie longue passe à la ligne au lieu d’être tronquée (ex. « Autres produits rapportés », tranches d’âge). */
+ion-select::part(text) { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }

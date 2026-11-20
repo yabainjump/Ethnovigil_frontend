@@ -1,0 +1,34 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/more" text="" /></ion-buttons><ion-title>Localités</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell admin-page">
+  <section class="panel">
+    <p class="eyebrow">Fiche d’enquête terrain</p>
+    <h1>Localités proposées</h1>
+    <p>Ces localités sont suggérées lors de la création d’une enquête. L’enquêteur peut toujours saisir un autre lieu. Une localité désactivée n’est plus proposée, mais les enquêtes existantes ne changent pas.</p>
+    @if (!isAdmin) {
+      <p class="error-banner" role="alert">Cet écran est réservé à l’administrateur.</p>
+    } @else {
+      <form class="add-form" [formGroup]="addForm" (ngSubmit)="add()">
+        <app-field-label label="Nouvelle localité"><ion-input formControlName="name" fill="outline" maxlength="160" /></app-field-label>
+        <ion-button type="submit" [disabled]="busy()">Ajouter</ion-button>
+      </form>
+      @if (name.touched && name.invalid) { <small class="error">Indiquez un nom de localité.</small> }
+      @if (loading()) {
+        <div class="loading"><ion-spinner /> Chargement…</div>
+      } @else {
+        <ul class="locality-list" aria-live="polite">
+          @for (item of items(); track item.id; let i = $index; let last = $last) {
+            <li [class.inactive]="!item.active">
+              <span class="name">{{ item.name }}</span>
+              <span class="actions">
+                <ion-button fill="clear" size="small" [disabled]="busy() || i === 0" (click)="move(i, -1)" [attr.aria-label]="'Monter ' + item.name">↑</ion-button>
+                <ion-button fill="clear" size="small" [disabled]="busy() || last" (click)="move(i, 1)" [attr.aria-label]="'Descendre ' + item.name">↓</ion-button>
+                <ion-toggle [checked]="item.active" [disabled]="busy()" (ionChange)="setActive(item, $event.detail.checked)" [attr.aria-label]="'Proposer ' + item.name" />
+              </span>
+            </li>
+          } @empty { <li class="empty">Aucune localité.</li> }
+        </ul>
+      }
+      @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }
+    }
+  </section>
+</main></ion-content>
