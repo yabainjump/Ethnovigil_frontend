@@ -1,0 +1,94 @@
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular';
+import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
+import { LiteratureService } from '../../core/services/literature.service';
+import { TermDictionaryService } from '../../core/services/term-dictionary.service';
+import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
+
+export const ASSERTION_CATEGORIES = [
+  ['adverse_effect', 'Effet indésirable'], ['toxicity', 'Toxicité'], ['interaction', 'Interaction'], ['contraindication', 'Contre-indication'],
+  ['risk_population', 'Population à risque'], ['traditional_use', 'Usage traditionnel'], ['therapeutic_indication', 'Indication thérapeutique'],
+  ['preparation', 'Préparation'], ['administration', 'Administration'],
+] as const;
+export const EVIDENCE_NATURES = [
+  ['clinical', 'Clinique'], ['experimental', 'Expérimental'], ['safety_authority', 'Autorité sanitaire'], ['field_observation', 'Observation de terrain'],
+  ['traditional_report', 'Rapport traditionnel'],
+] as const;
+const COMPARABLE = ['adverse_effect', 'toxicity'];
+
+/**
+ * Saisie de la base bibliographique d'une espèce (§ 18–19, ADR-0025), réservée aux réviseurs et à l'administrateur :
+ * valider une référence, ajouter une affirmation reliée à des références acceptées, valider une affirmation.
+ */
+@Component({
+  selector: 'app-literature-editor',
+  templateUrl: './literature-editor.component.html',
+  styleUrl: './literature-editor.component.scss',
+  imports: [ReactiveFormsModule, FieldLabelComponent, IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea],
+})
+export class LiteratureEditorComponent {
+  readonly plant = input.required<BotanicalSpeciesDetail>();
+  readonly changed = output<void>();
+  private readonly literature = inject(LiteratureService);
+  readonly dictionary = inject(TermDictionaryService);
+  readonly categories = ASSERTION_CATEGORIES;
+  readonly evidence = EVIDENCE_NATURES;
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly message = signal('');
+  readonly reviewNote = new FormControl('', { nonNullable: true });
+  readonly form = new FormGroup({
+    category: new FormControl('adverse_effect', { nonNullable: true }), evidenceNature: new FormControl('clinical', { nonNullable: true }),
+    statement: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(5000)] }),
+    normalizedTermId: new FormControl('', { nonNullable: true }), population: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
+    sourceIds: new FormControl<string[]>([], { nonNullable: true }), relevantPage: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
+    relevantPassage: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2000)] }),
+  });
+  readonly pendingSources = computed(() => this.plant().bibliography.filter((row) => row['review_status'] === 'pending').slice(0, 15));
+  readonly acceptedSources = computed(() => this.plant().bibliography.filter((row) => row['review_status'] === 'accepted'));
+  readonly pendingAssertions = computed(() => this.plant().assertions.filter((row) => row['verification_status'] === 'pending'));
+
+  text(row: Record<string, unknown>, key: string): string { return String(row[key] ?? ''); }
+  comparable(): boolean { return COMPARABLE.includes(this.form.controls.category.value); }
+  toggleSource(id: string, checked: boolean): void {
+    const current = this.form.controls.sourceIds.value;
+    this.form.controls.sourceIds.setValue(checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  }
+
+  async reviewSource(id: string, status: 'accepted' | 'rejected'): Promise<void> {
+    await this.run(() => this.literature.reviewSource(id, status, this.note()), status === 'accepted' ? 'Référence acceptée.' : 'Référence rejetée.');
+  }
+  async reviewAssertion(id: string, status: 'accepted' | 'rejected'): Promise<void> {
+    await this.run(() => this.literature.reviewAssertion(this.plant().id, id, status, this.note()), status === 'accepted' ? 'Affirmation validée.' : 'Affirmation rejetée.');
+  }
+  async addAssertion(): Promise<void> {
+    const value = this.form.getRawValue();
+    if (this.form.invalid || !value.sourceIds.length) { this.form.markAllAsTouched(); this.error.set('Rédigez l’affirmation et cochez au moins une référence acceptée.'); return; }
+    await this.run(() => this.literature.createAssertion(this.plant().id, {
+      category: value.category, evidenceNature: value.evidenceNature, statement: value.statement.trim(), population: value.population.trim() || undefined,
+      normalizedTermId: this.comparable() && value.normalizedTermId ? value.normalizedTermId : undefined, sourceIds: value.sourceIds,
+      relevantPage: value.relevantPage.trim() || undefined, relevantPassage: value.relevantPassage.trim() || undefined,
+    }), 'Affirmation enregistrée : elle attend la validation d’un réviseur.');
+    if (!this.error()) this.form.reset({ category: 'adverse_effect', evidenceNature: 'clinical', sourceIds: [] });
+  }
+
+  /** Un motif est exigé par l'API pour toute décision de revue. */
+  private note(): string {
+    const note = this.reviewNote.value.trim();
+    if (note.length < 3) throw new Error('note');
+    return note;
+  }
+
+  private async run(work: () => Promise<unknown>, success: string): Promise<void> {
+    this.busy.set(true); this.error.set(''); this.message.set('');
+    try { await work(); this.message.set(success); this.changed.emit(); }
+    catch (error) {
+      this.error.set(error instanceof Error && error.message === 'note' ? 'Indiquez un motif de décision (3 caractères au moins).'
+        : error instanceof HttpErrorResponse && error.status === 403 ? 'Action réservée aux réviseurs et à l’administrateur.'
+          : error instanceof HttpErrorResponse && error.status === 400 ? 'Saisie refusée : références acceptées et terme du dictionnaire requis.'
+            : 'Action impossible : vérifiez la connexion au serveur.');
+    } finally { this.busy.set(false); }
+  }
+}

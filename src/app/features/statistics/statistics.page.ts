@@ -10,6 +10,8 @@ import {
   DENOMINATOR_LABELS, FREQUENCY_TITLES, StatisticsService, denominatorOf, frequencyLabel, type StatisticsResult, type StatisticsScope,
 } from '../../core/services/statistics.service';
 import { FrequencyBarsComponent, type FrequencyBar } from '../../shared/components/frequency-bars/frequency-bars.component';
+import { LiteratureService } from '../../core/services/literature.service';
+import { RouterLink } from '@angular/router';
 
 const GROUPS: ReadonlyArray<{ title: string; keys: readonly FrequencyKey[]; tone?: 'vigilance' }> = [
   { title: 'Manifestations rapportées', keys: ['terms', 'normalizedTerms', 'bodySystems', 'severities', 'evolutions', 'onsetCategories', 'patientAgeGroups'], tone: 'vigilance' },
@@ -22,7 +24,7 @@ const GROUPS: ReadonlyArray<{ title: string; keys: readonly FrequencyKey[]; tone
   selector: 'app-statistics',
   templateUrl: './statistics.page.html',
   styleUrl: './statistics.page.scss',
-  imports: [ReactiveFormsModule, DatePipe, FrequencyBarsComponent, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent,
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, FrequencyBarsComponent, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent,
     IonSegment, IonSegmentButton, IonItem, IonLabel, IonSelect, IonSelectOption, IonButton, IonSpinner],
 })
 export class StatisticsPage {
@@ -37,9 +39,12 @@ export class StatisticsPage {
   readonly exporting = signal(false);
   readonly canSeeStudy = computed(() => this.statistics.canSeeStudy());
   readonly filters = new FormGroup({
-    plant: control(), locality: control(), term: control(), bodySystem: control(), plantPart: control(), preparation: control(), route: control(),
+    plant: control(), locality: control(), term: control(), normalizedTerm: control(), bodySystem: control(), plantPart: control(), preparation: control(), route: control(),
   });
   readonly activeFilters = signal(0);
+  /** Pistes à investiguer (§ 22, ADR-0025) : tableau de bord chercheur, toute l'étude seulement. */
+  readonly signalCount = signal<number | null>(null);
+  private readonly literature = inject(LiteratureService);
 
   async ionViewWillEnter(): Promise<void> { await this.load(); }
 
@@ -92,7 +97,10 @@ export class StatisticsPage {
     const raw = this.filters.getRawValue();
     const filters: StatFilters = Object.fromEntries(Object.entries(raw).filter(([, value]) => value));
     this.activeFilters.set(Object.keys(filters).length);
-    try { this.result.set(await this.statistics.compute(this.scope(), filters)); }
+    try {
+      this.result.set(await this.statistics.compute(this.scope(), filters));
+      this.signalCount.set(this.scope() === 'study' ? (await this.literature.signals().catch(() => undefined))?.signals.length ?? null : null);
+    }
     catch (error) {
       this.result.set(undefined);
       this.error.set(this.scope() === 'study'

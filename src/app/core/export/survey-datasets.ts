@@ -1,7 +1,7 @@
 import {
   AGE_UNIT_OPTIONS, BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS,
   DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
-  KNOWLEDGE_ANSWER_OPTIONS, MIXTURE_FREQUENCY_OPTIONS, MIXTURE_STATUS_OPTIONS, MIXTURE_SUBSTANCE_OPTIONS, ONSET_CATEGORY_OPTIONS, type Option,
+  KNOWLEDGE_ANSWER_OPTIONS, MIXTURE_FREQUENCY_OPTIONS, NORMALIZATION_ACTOR_OPTIONS, NORMALIZATION_STATUS_OPTIONS, MIXTURE_STATUS_OPTIONS, MIXTURE_SUBSTANCE_OPTIONS, ONSET_CATEGORY_OPTIONS, type Option,
   PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS, RECHALLENGE_OPTIONS, ROUTE_OPTIONS, SEVERITY_OPTIONS, SEX_OPTIONS,
   YES_NO_UNKNOWN_OPTIONS, optionLabel,
 } from '../models/field-vocabulary';
@@ -86,7 +86,7 @@ const BUILDERS: Record<DatasetKey, Builder> = {
   'adverse-events': (bundles, options) => [
     ['Code enquête', 'Région', 'Localité', 'Identifiant observation', 'Nom local', 'Nom scientifique présumé', 'Famille', 'Statut identification',
       'Identifiant usage lié', 'Indication de l’usage lié', 'Préparation de l’usage lié', 'Voie de l’usage lié',
-      'Terme rapporté (verbatim)', 'Systèmes / appareils', 'Date ou période', 'Délai d’apparition', 'Délai précisé', 'Durée', 'Intensité perçue',
+      'Terme rapporté (verbatim)', 'Terme normalisé', 'Normalisation', 'Normalisé par', 'Terme proposé', 'Systèmes / appareils', 'Date ou période', 'Délai d’apparition', 'Délai précisé', 'Durée', 'Intensité perçue',
       'Dose au moment de l’effet', 'Par rapport à la dose habituelle', 'Prises avant l’effet', 'Durée du traitement (jours)',
       ...when(options.ages !== 'excluded', 'Tranche d’âge du patient'), ...when(options.ages === 'exact', 'Âge réel du patient'),
       ...when(options.includeSensitiveHealth, 'Femme enceinte', 'Mois de grossesse', 'Femme allaitante'),
@@ -97,7 +97,8 @@ const BUILDERS: Record<DatasetKey, Builder> = {
       return [survey.code, survey.region, survey.locality, item.id, item.localName, item.presumedScientificName, item.botanicalFamily,
         IDENTIFICATION[item.identificationStatus] ?? item.identificationStatus, use?.id ?? '', use?.reportedIndication ?? '',
         use ? labels(PREPARATION_OPTIONS, use.preparationMethods) : '', use ? labels(ROUTE_OPTIONS, use.administrationRoutes) : '',
-        event.reportedTerm, event.bodySystems.length ? labels(BODY_SYSTEM_OPTIONS, event.bodySystems) : optionLabel(BODY_SYSTEM_OPTIONS, 'unclassified'),
+        event.reportedTerm, event.normalizedTerm, optionLabel(NORMALIZATION_STATUS_OPTIONS, event.normalizationStatus),
+        optionLabel(NORMALIZATION_ACTOR_OPTIONS, event.normalizationBy), event.proposedTerm, event.bodySystems.length ? labels(BODY_SYSTEM_OPTIONS, event.bodySystems) : optionLabel(BODY_SYSTEM_OPTIONS, 'unclassified'),
         event.onsetPeriod, optionLabel(ONSET_CATEGORY_OPTIONS, event.onsetCategory), event.onsetDelay, event.duration, event.perceivedIntensity,
         event.doseAtEvent, optionLabel(DOSE_COMPARISON_OPTIONS, event.doseComparison), event.intakesBeforeEvent, event.treatmentDurationDays,
         ...when<CsvValue>(options.ages !== 'excluded', optionLabel(AGE_GROUP_OPTIONS, event.patientAgeGroup)),

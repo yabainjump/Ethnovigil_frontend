@@ -57,5 +57,6 @@
       <div class="assertion-list">@for (assertion of plant.assertions; track value(assertion, 'id')) { <article><p class="eyebrow">{{ value(assertion, 'evidence_nature') }} · {{ value(assertion, 'category') }}</p><strong>{{ value(assertion, 'statement') }}</strong>@for (ref of list(assertion, 'references'); track $index) { <a [href]="value($any(ref), 'url')" target="_blank" rel="noopener">{{ value($any(ref), 'title') }} ({{ value($any(ref), 'year') }})</a> }</article> }</div>
       @if (plant.bibliography.length) { <h3>Bibliographie et API sources</h3>@for (ref of plant.bibliography; track value(ref, 'id')) { <p class="reference"><strong>{{providerLabel(value(ref, 'provider'))}}</strong> · <a [href]="value(ref, 'official_url')" target="_blank" rel="noopener">{{ value(ref, 'title') }}</a> · {{ value(ref, 'publication_year') || 'année inconnue' }} · {{ value(ref, 'review_status') }}</p> } }
     </section>
+    @if (canEditLiterature) { <app-literature-editor [plant]="plant" (changed)="ionViewWillEnter()" /> }
   }
 </main></ion-content>

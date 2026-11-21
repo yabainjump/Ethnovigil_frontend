@@ -1,0 +1,21 @@
+.lit-page { display: grid; gap: 16px; padding: 20px 16px 96px; min-width: 0; }
+.panel { padding: 18px; border: 1px solid var(--app-border); border-radius: var(--app-card-radius); background: #fff; box-shadow: var(--app-shadow-level-1); min-width: 0; overflow-wrap: anywhere; }
+.panel h1 { margin: 2px 0 10px; color: var(--ion-color-forest); font-size: 1.2rem; }
+.panel h2 { margin: 0 0 6px; color: var(--ion-color-forest); font-size: 1.05rem; }
+.panel h3 { margin: 16px 0 6px; color: var(--ion-color-forest); font-size: .92rem; }
+.eyebrow { margin: 0; color: var(--ion-color-primary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.hint, .empty, .loading { color: var(--ion-color-medium); font-size: .82rem; line-height: 1.45; }
+.vigilance-notice { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--ion-color-warning-border); border-radius: 12px; background: var(--ion-color-warning-surface); color: #5c4100; font-size: .84rem; line-height: 1.45; }
+ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.signals li { padding: 10px 12px; border: 1px solid var(--ion-color-warning-border); border-radius: 12px; background: #fffdf8; }
+.signals li.serious { border-left: 4px solid var(--ion-color-danger); }
+.signals .kind { color: #8a5a12; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.signals p { margin: 4px 0 0; font-size: .86rem; }
+.species button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 12px; background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.species button:focus-visible { outline: 3px solid var(--ion-color-primary); outline-offset: 2px; }
+.species small { color: var(--ion-color-medium); font-size: .78rem; }
+.terms li { padding: 8px 0; border-bottom: 1px solid var(--app-border); }
+.assertion { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--app-border); font-size: .84rem; }
+.assertion small { color: var(--ion-color-medium); }
+.error-banner { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--ion-color-danger-surface, #fdf2f2); color: var(--ion-color-danger); font-weight: 600; }
+.loading { display: flex; align-items: center; gap: 10px; }

@@ -1,0 +1,38 @@
+<section class="detail-card literature-editor">
+  <h2>Base bibliographique</h2>
+  <p class="muted">Une affirmation documentaire décrit ce qu’une référence rapporte sur cette espèce. Elle exige au moins une référence acceptée et n’est utilisée qu’après validation. Pour un effet indésirable ou une toxicité, choisissez le terme du dictionnaire : c’est ce qui permet la comparaison avec le terrain.</p>
+  <app-field-label label="Motif de décision (pour accepter ou rejeter)"><ion-input [formControl]="reviewNote" fill="outline" maxlength="1000" /></app-field-label>
+
+  <h3>Références à examiner</h3>
+  @for (source of pendingSources(); track text(source, 'id')) {
+    <article class="row"><a [href]="text(source, 'official_url')" target="_blank" rel="noopener">{{ text(source, 'title') }}</a>
+      <small>{{ text(source, 'container_title') }} · {{ text(source, 'publication_year') || 'année inconnue' }}</small>
+      <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewSource(text(source, 'id'), 'accepted')">Accepter</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewSource(text(source, 'id'), 'rejected')">Rejeter</ion-button></span></article>
+  } @empty { <p class="muted">Aucune référence en attente.</p> }
+
+  <h3>Ajouter une affirmation</h3>
+  @if (!acceptedSources().length) { <p class="muted">Acceptez d’abord au moins une référence.</p> } @else {
+    <form [formGroup]="form" (ngSubmit)="addAssertion()">
+      <ion-item><ion-label>Catégorie</ion-label><ion-select formControlName="category">@for (option of categories; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Nature de la preuve</ion-label><ion-select formControlName="evidenceNature">@for (option of evidence; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+      @if (comparable()) { <ion-item><ion-label>Terme du dictionnaire</ion-label><ion-select formControlName="normalizedTermId" interface="action-sheet"><ion-select-option value="">Aucun (non comparable)</ion-select-option>@for (term of dictionary.active(); track term.id) {<ion-select-option [value]="term.id">{{ term.label }}</ion-select-option>}</ion-select></ion-item> }
+      <app-field-label label="Affirmation (ce que dit la référence)"><ion-textarea formControlName="statement" fill="outline" [autoGrow]="true" /></app-field-label>
+      <app-field-label label="Population concernée (facultatif)"><ion-input formControlName="population" fill="outline" /></app-field-label>
+      <fieldset class="sources"><legend>Références acceptées</legend>
+        @for (source of acceptedSources(); track text(source, 'id')) { <label><input type="checkbox" [checked]="form.controls.sourceIds.value.includes(text(source, 'id'))" (change)="toggleSource(text(source, 'id'), $any($event.target).checked)" /> {{ text(source, 'title') }} ({{ text(source, 'publication_year') || 's. d.' }})</label> }
+      </fieldset>
+      <app-field-label label="Page (facultatif)"><ion-input formControlName="relevantPage" fill="outline" /></app-field-label>
+      <app-field-label label="Passage pertinent (facultatif)"><ion-textarea formControlName="relevantPassage" fill="outline" [autoGrow]="true" /></app-field-label>
+      <ion-button type="submit" expand="block" [disabled]="busy()">Enregistrer l’affirmation</ion-button>
+    </form>
+  }
+
+  <h3>Affirmations à valider</h3>
+  @for (assertion of pendingAssertions(); track text(assertion, 'id')) {
+    <article class="row"><strong>{{ text(assertion, 'statement') }}</strong><small>{{ text(assertion, 'category') }} · {{ text(assertion, 'evidence_nature') }}</small>
+      <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'accepted')">Valider</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'rejected')">Rejeter</ion-button></span></article>
+  } @empty { <p class="muted">Aucune affirmation en attente.</p> }
+
+  @if (message()) { <p class="success" aria-live="polite">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+</section>

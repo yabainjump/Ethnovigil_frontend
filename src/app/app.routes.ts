@@ -98,6 +98,12 @@ export const routes: Routes = [
       import('./features/statistics/statistics.page').then((m) => m.StatisticsPage),
   },
   {
+    path: 'literature',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/statistics/literature-comparison.page').then((m) => m.LiteratureComparisonPage),
+  },
+  {
     path: 'terms-admin',
     canActivate: [authenticatedGuard],
     loadComponent: () =>

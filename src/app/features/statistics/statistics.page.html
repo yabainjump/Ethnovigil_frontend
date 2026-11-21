@@ -18,6 +18,7 @@
     <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="filters">
       <ion-item><ion-label>Plante</ion-label><ion-select formControlName="plant" interface="action-sheet"><ion-select-option value="">Toutes</ion-select-option>@for (item of result()?.options?.plants ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
       <ion-item><ion-label>Manifestation</ion-label><ion-select formControlName="term" interface="action-sheet"><ion-select-option value="">Toutes</ion-select-option>@for (item of result()?.options?.terms ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Terme normalisé</ion-label><ion-select formControlName="normalizedTerm" interface="action-sheet"><ion-select-option value="">Tous</ion-select-option>@for (item of result()?.options?.normalizedTerms ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
       <ion-item><ion-label>Système</ion-label><ion-select formControlName="bodySystem"><ion-select-option value="">Tous</ion-select-option>@for (option of vocab.bodySystems; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
       <ion-item><ion-label>Localité</ion-label><ion-select formControlName="locality"><ion-select-option value="">Toutes</ion-select-option>@for (item of result()?.options?.localities ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
       <ion-item><ion-label>Partie utilisée</ion-label><ion-select formControlName="plantPart"><ion-select-option value="">Toutes</ion-select-option>@for (option of vocab.plantParts; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
@@ -44,6 +45,8 @@
       <article class="vigilance"><strong>{{ n(stats.totals.manifestations) }}</strong><span>Manifestations rapportées</span></article>
       <article class="vigilance"><strong>{{ n(stats.totals.observationsWithManifestation) }}</strong><span>Observations avec manifestation</span></article>
       <article><strong>{{ n(stats.totals.associations) }}</strong><span>Associations plante–manifestation</span></article>
+      <article><strong>{{ n(stats.totals.observationsToVerify) }}</strong><span>Fiches à vérifier (manifestation à normaliser)</span></article>
+      @if (stats.scope === 'study' && signalCount() !== null) { <a class="tile-link vigilance" routerLink="/literature"><strong>{{ n(signalCount()!) }}</strong><span>Pistes à investiguer</span></a> }
     </section>
     <p class="generated">Calculé le {{ stats.generatedAt | date: 'dd/MM/yyyy HH:mm' }}@if (activeFilters()) { · {{ activeFilters() }} filtre(s) actif(s)}</p>
 

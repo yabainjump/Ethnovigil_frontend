@@ -1,0 +1,51 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/analysis" text="" /></ion-buttons><ion-title>Terrain et littérature</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell lit-page">
+  <section class="panel">
+    <p class="eyebrow">Comparaison terrain / littérature</p>
+    <h1>Ce que le terrain rapporte, ce que la littérature documente</h1>
+    <aside class="vigilance-notice" role="note"><strong>Lecture prudente.</strong> {{ notice() || 'Rapprochement descriptif : il ne démontre ni causalité ni toxicité.' }} Seules les manifestations normalisées (J6.1) et les affirmations validées, rattachées à un terme du dictionnaire, sont comparées.</aside>
+  </section>
+  @if (!canReview) {
+    <p class="error-banner" role="alert">Écran réservé aux réviseurs et à l’administrateur.</p>
+  } @else {
+    @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }
+    @if (loading()) { <div class="loading"><ion-spinner /> Chargement…</div> } @else {
+      <section class="panel">
+        <h2>Pistes à investiguer ({{ signals().length }})</h2>
+        <p class="hint">Associations rapportées qui méritent une investigation complémentaire. Aucune ne conclut à une toxicité.</p>
+        <ul class="signals">@for (item of signals(); track $index) {
+          <li [class.serious]="item.kind === 'serious-outcome'"><span class="kind">{{ signalTitle(item.kind) }}</span><p>{{ item.message }}</p>
+            @if (item.speciesId) { <ion-button size="small" fill="clear" (click)="open(item.speciesId)">Voir la comparaison</ion-button> }</li>
+        } @empty { <li class="empty">Aucune piste pour l’instant.</li> }</ul>
+      </section>
+
+      <section class="panel">
+        <h2>Espèces comparables</h2>
+        <p class="hint">Espèces du catalogue reliées au terrain, par une identification validée ou par le nom scientifique présumé, ou disposant d’affirmations validées.</p>
+        <ul class="species">@for (row of species(); track row.speciesId) {
+          <li><button type="button" (click)="open(row.speciesId)"><strong>{{ row.scientificName }}</strong>
+            <small>{{ row.confirmedObservations }} fiche(s) validée(s) · {{ row.presumedObservations }} présumée(s) · {{ row.manifestations }} manifestation(s) · {{ row.documented }} affirmation(s)</small></button></li>
+        } @empty { <li class="empty">Aucune espèce reliée au terrain ou documentée. Validez des identifications (Analyse) et ajoutez des affirmations depuis la fiche plante.</li> }</ul>
+      </section>
+
+      @if (comparison(); as cmp) {
+        <section class="panel comparison" aria-live="polite">
+          <h2>{{ cmp.scientificName }}</h2>
+          <p class="hint">{{ cmp.field.observations }} fiche(s) de terrain ({{ cmp.field.confirmedObservations }} à identification validée, {{ cmp.field.presumedObservations }} présumée(s)) · {{ cmp.field.manifestations }} manifestation(s), dont {{ cmp.field.notNormalized }} non normalisée(s) et donc non comparée(s). <a [routerLink]="['/plants', cmp.speciesId]">Ouvrir la fiche plante</a></p>
+          @for (block of [{ title: 'Retrouvées dans les deux sources', rows: cmp.both }, { title: 'Rapportées sur le terrain, non documentées', rows: cmp.fieldOnly }, { title: 'Documentées, non rapportées pendant l’enquête', rows: cmp.literatureOnly }]; track block.title) {
+            <h3>{{ block.title }} ({{ block.rows.length }})</h3>
+            <ul class="terms">@for (row of block.rows; track row.termId) {
+              <li><strong>{{ row.term }}</strong> <span class="hint">· {{ systemLabel(row.bodySystem) }}@if (row.fieldCount) { · {{ row.fieldCount }} manifestation(s) sur {{ row.observations }} fiche(s)@if (row.confirmedCount < row.fieldCount) {, dont {{ row.fieldCount - row.confirmedCount }} à identification présumée}}</span>
+                @for (assertion of row.assertions; track assertion.id) { <p class="assertion">{{ assertion.statement }}@for (source of assertion.sources; track $index) {<br /><small>@if (source.doi) {<a [href]="'https://doi.org/' + source.doi" target="_blank" rel="noopener">{{ reference(source) }}</a>} @else {<a [href]="source.url" target="_blank" rel="noopener">{{ reference(source) }}</a>}</small>}</p> }</li>
+            } @empty { <li class="empty">Aucune.</li> }</ul>
+          }
+          @if (cmp.literatureUnlinked.length) {
+            <h3>Affirmations sans terme du dictionnaire ({{ cmp.literatureUnlinked.length }})</h3>
+            <p class="hint">Non comparées automatiquement : rattachez-les à un terme pour les inclure.</p>
+            <ul class="terms">@for (assertion of cmp.literatureUnlinked; track assertion.id) { <li><p class="assertion">{{ assertion.statement }}</p></li> }</ul>
+          }
+        </section>
+      }
+    }
+  }
+</main></ion-content>

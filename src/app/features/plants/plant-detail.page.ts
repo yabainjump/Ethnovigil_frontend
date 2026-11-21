@@ -19,6 +19,8 @@ import {
 } from 'ionicons/icons';
 import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
 import { ScienceApiService } from '../../core/services/science-api.service';
+import { AuthSessionService } from '../../core/services/auth-session.service';
+import { LiteratureEditorComponent } from './literature-editor.component';
 @Component({
   selector: 'app-plant-detail',
   templateUrl: './plant-detail.page.html',
@@ -30,6 +32,7 @@ import { ScienceApiService } from '../../core/services/science-api.service';
     IonContent,
     IonIcon,
     IonSpinner,
+    LiteratureEditorComponent,
   ],
 })
 export class PlantDetailPage {
@@ -37,6 +40,9 @@ export class PlantDetailPage {
   private readonly api = inject(ScienceApiService);
   readonly item = signal<BotanicalSpeciesDetail | null>(null);
   readonly error = signal(false);
+  private readonly auth = inject(AuthSessionService);
+  /** Base bibliographique éditable par les réviseurs et l'administrateur (ADR-0025). */
+  get canEditLiterature(): boolean { const role = this.auth.user()?.role; return role === 'reviewer' || role === 'admin'; }
   constructor() {
     addIcons({
       bookOutline,

@@ -36,7 +36,7 @@ describe('Field statistics (ADR-0023)', () => {
     const { surveys, observations } = fixture();
     const stats = computeFieldStatistics(surveys, observations);
     expect(stats.totals).toEqual({ surveys: 3, observations: 4, plants: 2, identifiedSpecies: 1, validatedSpecies: 0, respondents: 4, manifestations: 4,
-      observationsWithManifestation: 3, associations: 3 });
+      observationsWithManifestation: 3, associations: 3, manifestationsToNormalize: 4, observationsToVerify: 3 });
     expect(stats.denominators).toEqual({ observations: 4, uses: 4, sources: 4, manifestations: 4 });
   });
 
@@ -74,6 +74,17 @@ describe('Field statistics (ADR-0023)', () => {
     expect(computeFieldStatistics(surveys, observations, { plant: 'l:inconnue' }).totals).toMatchObject({ observations: 0, plants: 0 });
     // Les choix des filtres restent ceux de l'ensemble complet.
     expect(digestive.options.terms).toHaveLength(3);
+  });
+
+  it('filters by normalized term and counts manifestations still to normalize (§ 31)', () => {
+    const { surveys, observations } = fixture();
+    const normalized = observations.map((item) => item.id === 'o1'
+      ? { ...item, adverseEvents: [{ ...item.adverseEvents[0], normalizedTerm: 'Douleur abdominale', normalizationStatus: 'accepted' }, item.adverseEvents[1]] } : item);
+    const all = computeFieldStatistics(surveys, normalized);
+    expect(all.options.normalizedTerms).toEqual([{ key: 'douleur abdominale', label: 'Douleur abdominale' }]);
+    expect(all.totals).toMatchObject({ manifestationsToNormalize: 3, observationsToVerify: 3 });
+    const filtered = computeFieldStatistics(surveys, normalized, { normalizedTerm: 'douleur abdominale' });
+    expect(filtered.totals).toMatchObject({ observations: 1, manifestations: 1, manifestationsToNormalize: 0, observationsToVerify: 0 });
   });
 
   it('returns zero shares rather than dividing by zero on an empty set', () => {

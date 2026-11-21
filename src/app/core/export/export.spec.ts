@@ -34,6 +34,8 @@ describe('CSV export', () => {
     expect(dataset.content).toContain('"« mal au ventre »"');
     expect(dataset.content).toContain('"Digestif | Hépatique"');
     expect(dataset.content).toContain('"Précoce (2 à 24 h)"');
+    expect(dataset.content).toContain('"Terme normalisé";"Normalisation";"Normalisé par";"Terme proposé"');
+    expect(dataset.content).toContain('"À examiner";"Aucun"');
     expect(dataset.content).toContain('"Décoction"');
     expect(dataset.content).toContain('"Médicament : paracétamol"');
     expect(dataset.content).toContain('"Arrêt de la plante | Consultation médicale"');

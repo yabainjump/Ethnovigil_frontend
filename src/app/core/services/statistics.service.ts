@@ -98,7 +98,7 @@ function statObservation(item: BotanicalObservation): StatObservation {
     identificationStatus: item.identificationStatus,
     uses: item.uses.map((use) => ({ plantParts: use.plantParts, preparationMethods: use.preparationMethods, administrationRoutes: use.administrationRoutes, mixtureStatus: use.mixtureStatus })),
     sources: item.sources.map((source) => ({ respondentAlias: source.respondentAlias, informantProfile: source.informantProfile, informantAgeGroup: source.informantAgeGroup })),
-    adverseEvents: item.adverseEvents.map((event) => ({ reportedTerm: event.reportedTerm, normalizedTerm: event.normalizedTerm, bodySystems: event.bodySystems, severity: event.severity,
+    adverseEvents: item.adverseEvents.map((event) => ({ reportedTerm: event.reportedTerm, normalizedTerm: event.normalizedTerm, normalizationStatus: event.normalizationStatus, bodySystems: event.bodySystems, severity: event.severity,
       evolution: event.evolution, onsetCategory: event.onsetCategory, patientAgeGroup: event.patientAgeGroup })),
   };
 }
