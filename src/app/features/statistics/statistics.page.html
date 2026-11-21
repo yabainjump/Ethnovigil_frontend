@@ -71,6 +71,16 @@
       </div>
     </section>
 
+    <section class="panel">
+      <h2>Doublons possibles</h2>
+      <p class="hint">Dénominations qui pourraient désigner la même plante. Rien n’est fusionné : vérifiez l’identification botanique.</p>
+      @if (!stats.duplicates.length) { <p class="empty">Aucun doublon possible détecté.</p> } @else {
+        <ul class="duplicates">@for (group of stats.duplicates.slice(0, 20); track $index) {
+          <li><strong>{{ group.names.join(' · ') }}</strong><small>{{ duplicateText(group.kind) }} {{ n(group.observations) }} observation(s).</small></li>
+        }</ul>
+      }
+    </section>
+
     @for (group of groups; track group.title) {
       <section class="panel">
         <h2>{{ group.title }}</h2>

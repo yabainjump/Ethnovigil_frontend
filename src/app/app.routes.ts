@@ -98,6 +98,18 @@ export const routes: Routes = [
       import('./features/statistics/statistics.page').then((m) => m.StatisticsPage),
   },
   {
+    path: 'terms-admin',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/admin/terms-admin.page').then((m) => m.TermsAdminPage),
+  },
+  {
+    path: 'normalization',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/admin/normalization-review.page').then((m) => m.NormalizationReviewPage),
+  },
+  {
     path: 'localities-admin',
     canActivate: [authenticatedGuard],
     loadComponent: () =>

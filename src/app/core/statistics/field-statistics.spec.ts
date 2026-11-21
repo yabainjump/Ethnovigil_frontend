@@ -1,7 +1,7 @@
 import { computeFieldStatistics, plantOf, textKey, type StatEvent, type StatObservation, type StatSurvey } from './field-statistics';
 
 const event = (reportedTerm: string, bodySystems: string[] = [], extra: Partial<StatEvent> = {}): StatEvent =>
-  ({ reportedTerm, bodySystems, severity: 'unknown', evolution: 'unknown', onsetCategory: 'unknown', patientAgeGroup: 'unknown', ...extra });
+  ({ reportedTerm, normalizedTerm: '', bodySystems, severity: 'unknown', evolution: 'unknown', onsetCategory: 'unknown', patientAgeGroup: 'unknown', ...extra }) as StatEvent;
 const observation = (id: string, surveyId: string, plant: Partial<StatObservation>, extra: Partial<StatObservation> = {}): StatObservation => ({
   id, surveyId, localName: '', presumedScientificName: '', identificationStatus: 'unknown',
   uses: [{ plantParts: ['leaf'], preparationMethods: ['decoction'], administrationRoutes: ['oral'], mixtureStatus: 'single' }],

@@ -18,20 +18,20 @@ export interface StatisticsResult extends FieldStatistics { scope: StatisticsSco
 
 /** Libellés des listes contrôlées par tableau; `null` : texte libre déjà libellé (termes, localités). */
 export const FREQUENCY_LABELS: Record<FrequencyKey, readonly Option[] | null> = {
-  terms: null, localities: null, bodySystems: BODY_SYSTEM_OPTIONS, plantParts: PLANT_PART_OPTIONS, preparations: PREPARATION_OPTIONS,
+  terms: null, normalizedTerms: null, localities: null, bodySystems: BODY_SYSTEM_OPTIONS, plantParts: PLANT_PART_OPTIONS, preparations: PREPARATION_OPTIONS,
   routes: ROUTE_OPTIONS, mixtures: MIXTURE_STATUS_OPTIONS, informantProfiles: INFORMANT_PROFILE_OPTIONS, informantAgeGroups: AGE_GROUP_OPTIONS,
   patientAgeGroups: AGE_GROUP_OPTIONS, severities: SEVERITY_OPTIONS, evolutions: EVOLUTION_OPTIONS, onsetCategories: ONSET_CATEGORY_OPTIONS,
 };
 
 export const FREQUENCY_TITLES: Record<FrequencyKey, string> = {
-  terms: 'Manifestations rapportées (termes)', bodySystems: 'Systèmes ou appareils', plantParts: 'Parties utilisées', preparations: 'Modes de préparation',
+  terms: 'Manifestations rapportées (termes)', normalizedTerms: 'Termes normalisés', bodySystems: 'Systèmes ou appareils', plantParts: 'Parties utilisées', preparations: 'Modes de préparation',
   routes: 'Voies d’administration', mixtures: 'Plante seule ou en mélange', localities: 'Localités', informantProfiles: 'Profil des informateurs',
   informantAgeGroups: 'Tranche d’âge des informateurs', patientAgeGroups: 'Tranche d’âge des personnes touchées', severities: 'Gravité rapportée',
   evolutions: 'Évolution', onsetCategories: 'Délai d’apparition',
 };
 
 const DENOMINATOR_OF: Record<FrequencyKey, 'manifestations' | 'uses' | 'sources' | 'observations'> = {
-  terms: 'manifestations', bodySystems: 'manifestations', severities: 'manifestations', evolutions: 'manifestations', onsetCategories: 'manifestations',
+  terms: 'manifestations', normalizedTerms: 'manifestations', bodySystems: 'manifestations', severities: 'manifestations', evolutions: 'manifestations', onsetCategories: 'manifestations',
   patientAgeGroups: 'manifestations', plantParts: 'uses', preparations: 'uses', routes: 'uses', mixtures: 'uses', localities: 'observations',
   informantProfiles: 'sources', informantAgeGroups: 'sources',
 };
@@ -42,7 +42,7 @@ export function denominatorOf(key: FrequencyKey): keyof typeof DENOMINATOR_LABEL
 export function frequencyLabel(key: FrequencyKey, value: string, label: string): string {
   const options = FREQUENCY_LABELS[key];
   if (options) return optionLabel(options, value);
-  return label || (key === 'localities' ? 'Non renseignée' : value);
+  return label || (key === 'localities' ? 'Non renseignée' : key === 'normalizedTerms' ? 'Non normalisé' : value);
 }
 
 /**
@@ -98,7 +98,7 @@ function statObservation(item: BotanicalObservation): StatObservation {
     identificationStatus: item.identificationStatus,
     uses: item.uses.map((use) => ({ plantParts: use.plantParts, preparationMethods: use.preparationMethods, administrationRoutes: use.administrationRoutes, mixtureStatus: use.mixtureStatus })),
     sources: item.sources.map((source) => ({ respondentAlias: source.respondentAlias, informantProfile: source.informantProfile, informantAgeGroup: source.informantAgeGroup })),
-    adverseEvents: item.adverseEvents.map((event) => ({ reportedTerm: event.reportedTerm, bodySystems: event.bodySystems, severity: event.severity,
+    adverseEvents: item.adverseEvents.map((event) => ({ reportedTerm: event.reportedTerm, normalizedTerm: event.normalizedTerm, bodySystems: event.bodySystems, severity: event.severity,
       evolution: event.evolution, onsetCategory: event.onsetCategory, patientAgeGroup: event.patientAgeGroup })),
   };
 }

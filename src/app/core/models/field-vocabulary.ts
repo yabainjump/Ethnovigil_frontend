@@ -115,6 +115,15 @@ export const AGE_UNIT_OPTIONS = [
   ['years', 'ans'], ['months', 'mois'], ['days', 'jours'],
 ] as const satisfies readonly Option[];
 
+// Normalisation assistée des termes — J6.1 (ADR-0024).
+export const NORMALIZATION_STATUS_OPTIONS = [
+  ['pending', 'À examiner'], ['accepted', 'Proposition acceptée'], ['modified', 'Terme corrigé'], ['refused', 'Pas de terme normalisé'],
+] as const satisfies readonly Option[];
+
+export const NORMALIZATION_ACTOR_OPTIONS = [
+  ['none', 'Aucun'], ['collector', 'Enquêteur'], ['reviewer', 'Réviseur'],
+] as const satisfies readonly Option[];
+
 /** Localités de la fiche, proposées en suggestion; la saisie libre reste possible. */
 export const SUGGESTED_LOCALITIES = ['Bangangté', 'Bazou', 'Banekane', 'Banngoulap'] as const;
 export const SUGGESTED_LANGUAGES = ['Medumba'] as const;
@@ -145,6 +154,8 @@ export type OnsetCategory = Values<typeof ONSET_CATEGORY_OPTIONS>;
 export type DoseComparison = Values<typeof DOSE_COMPARISON_OPTIONS>;
 export type YesNoUnknown = Values<typeof YES_NO_UNKNOWN_OPTIONS>;
 export type AgeUnit = Values<typeof AGE_UNIT_OPTIONS>;
+export type NormalizationStatus = Values<typeof NORMALIZATION_STATUS_OPTIONS>;
+export type NormalizationActor = Values<typeof NORMALIZATION_ACTOR_OPTIONS>;
 
 export const MAX_ADVERSE_EVENTS = 50;
 export const MAX_CONCOMITANT_PRODUCTS = 20;

@@ -28,6 +28,9 @@
   @if(auth.user()?.role==='admin'){<section class="panel"><h2>Localités proposées</h2><p>Gérer la liste des localités suggérées lors de la création d’une enquête.</p>
     <ion-button routerLink="/localities-admin" expand="block" fill="outline">Gérer les localités</ion-button>
   </section>}
+  @if(auth.user()?.role==='admin'){<section class="panel"><h2>Dictionnaire des termes</h2><p>Termes normalisés proposés aux enquêteurs pour les manifestations rapportées, avec leurs synonymes et leur système.</p>
+    <ion-button routerLink="/terms-admin" expand="block" fill="outline">Gérer le dictionnaire</ion-button>
+  </section>}
 
   @if(sync.lastError()){<p class="message error"><ion-icon name="warning-outline" />{{sync.lastError()}}</p>}
   @if(auth.error()){<p class="message error"><ion-icon name="warning-outline" />{{auth.error()}}</p>}

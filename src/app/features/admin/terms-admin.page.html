@@ -1,0 +1,41 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/more" text="" /></ion-buttons><ion-title>Dictionnaire des termes</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell admin-page">
+  <section class="panel">
+    <p class="eyebrow">Normalisation assistée</p>
+    <h1>Termes normalisés</h1>
+    <p>Chaque terme porte ses synonymes, c’est-à-dire les façons de le dire sur le terrain, et son système ou appareil. Les propositions sont calculées sur le téléphone à partir de cette liste. Un terme « à valider » n’a pas encore été relu par l’équipe de recherche.</p>
+    @if (!isAdmin) {
+      <p class="error-banner" role="alert">Cet écran est réservé à l’administrateur.</p>
+    } @else {
+      @if (editing()) {
+        <form class="term-form" [formGroup]="form" (ngSubmit)="save()">
+          <app-field-label label="Terme normalisé"><ion-input formControlName="label" fill="outline" maxlength="160" /></app-field-label>
+          @if (form.controls.label.touched && form.controls.label.invalid) { <small class="error">Indiquez le terme.</small> }
+          <ion-item><ion-label>Système ou appareil</ion-label><ion-select formControlName="bodySystem">@for (option of systems; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+          <app-field-label label="Synonymes (un par ligne)"><ion-textarea formControlName="synonyms" fill="outline" [autoGrow]="true" /></app-field-label>
+          <div class="actions-row"><ion-button type="submit" [disabled]="busy()">Enregistrer</ion-button><ion-button type="button" fill="outline" (click)="cancel()">Annuler</ion-button></div>
+        </form>
+      } @else {
+        <ion-button expand="block" fill="outline" (click)="edit(null)">Ajouter un terme</ion-button>
+      }
+      @if (loading()) {
+        <div class="loading"><ion-spinner /> Chargement…</div>
+      } @else {
+        <ul class="locality-list term-list" aria-live="polite">
+          @for (term of items(); track term.id) {
+            <li [class.inactive]="!term.active">
+              <span class="name">{{ term.label }}<small>{{ systemLabel(term.bodySystem) }} · {{ term.reviewed ? 'validé' : 'à valider' }}@if (term.synonyms.length) { · {{ term.synonyms.join(', ') }}}</small></span>
+              <span class="actions">
+                <ion-button fill="clear" size="small" [disabled]="busy()" (click)="edit(term)" [attr.aria-label]="'Modifier ' + term.label">Modifier</ion-button>
+                <ion-toggle [checked]="term.reviewed" [disabled]="busy()" (ionChange)="toggle(term, 'reviewed', $event.detail.checked)" [attr.aria-label]="'Terme validé : ' + term.label" />
+                <ion-toggle [checked]="term.active" [disabled]="busy()" (ionChange)="toggle(term, 'active', $event.detail.checked)" [attr.aria-label]="'Proposer ' + term.label" />
+              </span>
+            </li>
+          } @empty { <li class="empty">Aucun terme.</li> }
+        </ul>
+        <p class="hint">Premier interrupteur : terme validé par l’équipe. Second : terme proposé aux enquêteurs. Un terme n’est jamais supprimé.</p>
+      }
+      @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }
+    }
+  </section>
+</main></ion-content>

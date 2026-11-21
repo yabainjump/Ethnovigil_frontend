@@ -72,6 +72,23 @@
     <h2 class="nested-title">Manifestation {{ i + 1 }}</h2>
     <app-field-label label="Terme rapporté par le répondant *"><ion-textarea formControlName="reportedTerm" fill="outline" [autoGrow]="true" placeholder="Ex. « mal au ventre »" /></app-field-label>
     @if(group.get('reportedTerm')?.touched && group.get('reportedTerm')?.invalid){<small class="error">Le terme rapporté est requis : retranscrivez les mots du répondant.</small>}
+    <fieldset class="dose normalization"><legend>Terme normalisé</legend>
+      @switch (normalizationStatus(i)) {
+        @case ('pending') {
+          @if (proposalFor(i); as proposal) {
+            <p>Proposé : <strong>{{ proposal.term.label }}</strong><span class="hint">{{ ' (' }}{{ systemLabel(proposal.term.bodySystem) }}@if (!proposal.term.reviewed) { · à valider par l’équipe})</span></p>
+            <div class="decision"><ion-button type="button" size="small" (click)="decideNormalization(i, 'accept')">Accepter</ion-button><ion-button type="button" size="small" fill="outline" (click)="decideNormalization(i, 'refuse')">Refuser</ion-button></div>
+          } @else { <p class="hint">Aucun terme du dictionnaire ne correspond. Choisissez-en un ci-dessous, ou laissez le terme rapporté seul.</p> }
+        }
+        @case ('refused') { <p>Pas de terme normalisé : seul le terme rapporté est conservé. <button type="button" class="link" (click)="decideNormalization(i, 'reset')">Revoir</button></p> }
+        @default {
+          <p>Retenu : <strong>{{ group.get('normalizedTerm')?.value }}</strong><span class="hint">{{ ' · ' }}{{ group.get('normalizationBy')?.value === 'reviewer' ? 'harmonisé par un réviseur' : (normalizationStatus(i) === 'accepted' ? 'proposition acceptée' : 'terme corrigé') }}</span> <button type="button" class="link" (click)="decideNormalization(i, 'reset')">Revoir</button></p>
+          @if (suggestedSystem(i); as system) { <ion-button type="button" size="small" fill="outline" (click)="addSuggestedSystem(i)">Ajouter le système proposé : {{ systemLabel(system) }}</ion-button> }
+        }
+      }
+      <ion-item><ion-label>Choisir un autre terme</ion-label><ion-select interface="action-sheet" [value]="''" (ionChange)="decideNormalization(i, 'choose', $event.detail.value)"><ion-select-option value="">—</ion-select-option>@for (term of dictionary.active(); track term.id) {<ion-select-option [value]="term.id">{{ term.label }}</ion-select-option>}</ion-select></ion-item>
+      <p class="hint">Le terme rapporté reste la référence et n’est jamais remplacé.</p>
+    </fieldset>
     @if(uses.length){<ion-item><ion-label>Usage concerné</ion-label><ion-select formControlName="relatedUseId"><ion-select-option value="">Non précisé</ion-select-option>@for(use of uses.controls;track use.get('id')?.value; let u = $index){<ion-select-option [value]="use.get('id')?.value">{{ useLabel(u) }}</ion-select-option>}</ion-select></ion-item>}
     <app-choice-chips formControlName="bodySystems" label="Systèmes ou appareils touchés (plusieurs choix)" [options]="bodySystemChoices" />
     <p class="hint">Classement manuel, modifiable; aucune classification automatique n’est appliquée.</p>

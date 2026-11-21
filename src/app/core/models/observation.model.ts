@@ -2,12 +2,12 @@ import type { SyncStatus } from './survey.model';
 import {
   type AdministrationRoute, type AgeUnit, type BodySystem, type ConcomitantStatus, type ConcomitantType, type DoseComparison, type DoseStatus,
   type EventConsequence, type EventEvolution, type HarvestPlace, type HarvestSeason, type InformantProfile, type KnowledgeAnswer,
-  type MixtureFrequency, type MixtureStatus, type MixtureSubstance, type OnsetCategory, type PlantContinuation, type PlantOrigin, type PlantPart,
+  type MixtureFrequency, type MixtureStatus, type NormalizationActor, type NormalizationStatus, type MixtureSubstance, type OnsetCategory, type PlantContinuation, type PlantOrigin, type PlantPart,
   type PreparationMethod, type RechallengeOutcome, type Severity, type Sex, type YesNoUnknown,
   AGE_UNIT_OPTIONS, BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS,
   DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
   KNOWLEDGE_ANSWER_OPTIONS, MAX_ADVERSE_EVENTS, MAX_CONCOMITANT_PRODUCTS, MIXTURE_FREQUENCY_OPTIONS, MIXTURE_STATUS_OPTIONS,
-  MIXTURE_SUBSTANCE_OPTIONS, ONSET_CATEGORY_OPTIONS, PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS, RECHALLENGE_OPTIONS,
+  MIXTURE_SUBSTANCE_OPTIONS, NORMALIZATION_ACTOR_OPTIONS, NORMALIZATION_STATUS_OPTIONS, ONSET_CATEGORY_OPTIONS, PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS, RECHALLENGE_OPTIONS,
   ROUTE_OPTIONS, SEVERITY_OPTIONS, SEX_OPTIONS, YES_NO_UNKNOWN_OPTIONS, allowedValue, allowedValues,
 } from './field-vocabulary';
 import { AGE_LIMITS, type AgeGroup, resolveAgeGroup } from './age-groups';
@@ -90,6 +90,14 @@ export interface AdverseEvent {
   pregnancy: YesNoUnknown;
   pregnancyMonth: number | null;
   breastfeeding: YesNoUnknown;
+  // J6.1 (ADR-0024) : normalisation assistée; le terme rapporté reste la référence, jamais remplacé.
+  /** Terme proposé par le dictionnaire au moment de la décision. */
+  proposedTerm: string;
+  /** Terme retenu (accepté ou corrigé); vide tant que rien n'est décidé ou si la proposition est refusée. */
+  normalizedTerm: string;
+  normalizedTermId: string | null;
+  normalizationStatus: NormalizationStatus;
+  normalizationBy: NormalizationActor;
 }
 
 export interface InformationSource {
@@ -205,7 +213,8 @@ export const OBSERVATION_FICHE_KEYS = ['formNumber', 'harvestPlaces', 'harvestVi
 export const SOURCE_FICHE_KEYS = ['informantProfile', 'informantSex', 'informantAgeYears', 'informantAgeGroup', 'pregnancyAdvice', 'pregnancyAdvicePlants', 'childAdvice', 'childAdvicePlants'] as const;
 export const USE_FICHE_KEYS = ['mixtureStatus', 'mixturePlants', 'mixtureSubstances', 'mixtureFrequency'] as const;
 export const EVENT_FICHE_KEYS = ['bodySystems', 'onsetCategory', 'doseAtEvent', 'doseComparison', 'intakesBeforeEvent', 'treatmentDurationDays',
-  'patientAgeValue', 'patientAgeUnit', 'patientAgeGroup', 'pregnancy', 'pregnancyMonth', 'breastfeeding'] as const;
+  'patientAgeValue', 'patientAgeUnit', 'patientAgeGroup', 'pregnancy', 'pregnancyMonth', 'breastfeeding',
+  'proposedTerm', 'normalizedTerm', 'normalizedTermId', 'normalizationStatus', 'normalizationBy'] as const;
 
 export function pickDetails<T extends object>(value: T, keys: readonly string[]): Record<string, unknown> {
   const source = value as Record<string, unknown>;
@@ -288,6 +297,27 @@ export function normalizeAdverseEvent(raw: Partial<AdverseEvent> & Pick<AdverseE
     patientAgeValue, patientAgeUnit, patientAgeGroup: resolveAgeGroup(patientAgeValue, patientAgeUnit, raw.patientAgeGroup ?? 'unknown'),
     pregnancy, pregnancyMonth: pregnancy === 'yes' ? boundedInteger(raw.pregnancyMonth, 1, 9) : null,
     breastfeeding: allowedValue(YES_NO_UNKNOWN_OPTIONS, raw.breastfeeding, 'unknown'),
+    ...normalizationOf(raw),
+  };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Décision de normalisation cohérente (règles vérifiées aussi par l'API) : un terme retenu n'existe que si la
+ * proposition est acceptée ou corrigée, et une décision est toujours attribuée à un enquêteur ou à un réviseur.
+ */
+export function normalizationOf(raw: Partial<AdverseEvent>): Pick<AdverseEvent, 'proposedTerm' | 'normalizedTerm' | 'normalizedTermId' | 'normalizationStatus' | 'normalizationBy'> {
+  const proposedTerm = text(raw.proposedTerm, 160).trim();
+  const normalizedTerm = text(raw.normalizedTerm, 160).trim();
+  let status = allowedValue(NORMALIZATION_STATUS_OPTIONS, raw.normalizationStatus, 'pending');
+  if ((status === 'accepted' || status === 'modified') && !normalizedTerm) status = 'pending';
+  if (status === 'pending') return { proposedTerm, normalizedTerm: '', normalizedTermId: null, normalizationStatus: 'pending', normalizationBy: 'none' };
+  const actor = allowedValue(NORMALIZATION_ACTOR_OPTIONS, raw.normalizationBy, 'collector');
+  return {
+    proposedTerm, normalizationStatus: status, normalizationBy: actor === 'none' ? 'collector' : actor,
+    normalizedTerm: status === 'refused' ? '' : normalizedTerm,
+    normalizedTermId: status !== 'refused' && typeof raw.normalizedTermId === 'string' && UUID.test(raw.normalizedTermId) ? raw.normalizedTermId : null,
   };
 }
 

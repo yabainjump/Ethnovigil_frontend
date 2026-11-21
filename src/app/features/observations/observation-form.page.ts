@@ -16,6 +16,10 @@ import {
   type AdverseEvent, type BotanicalObservation, type EthnobotanicalUse, type InformationSource, type ObservationInput, type PhotoType,
 } from '../../core/models/observation.model';
 import { DuplicateFormNumberError } from '../../core/services/survey-store.service';
+import { TermDictionaryService } from '../../core/services/term-dictionary.service';
+import { bestProposal, type DictionaryTerm, type TermProposal } from '../../core/normalization/term-normalization';
+import { NORMALIZATION_ACTOR_OPTIONS, NORMALIZATION_STATUS_OPTIONS } from '../../core/models/field-vocabulary';
+import { normalizationOf } from '../../core/models/observation.model';
 import { ObservationGeolocationService } from '../../core/services/geolocation.service';
 import { PhotoStorageService } from '../../core/services/photo-storage.service';
 import { SurveyStoreService } from '../../core/services/survey-store.service';
@@ -39,6 +43,8 @@ export class ObservationFormPage implements OnDestroy {
     languages: SUGGESTED_LANGUAGES } as const;
   /** Aucun système coché équivaut à « Non classé » : la valeur n’est donc pas proposée comme pastille. */
   readonly bodySystemChoices = BODY_SYSTEM_OPTIONS.filter(([value]) => value !== 'unclassified');
+  /** Dictionnaire des termes normalisés (ADR-0024), disponible hors ligne. */
+  readonly dictionary = inject(TermDictionaryService);
   readonly maxAdverseEvents = MAX_ADVERSE_EVENTS; readonly maxConcomitantProducts = MAX_CONCOMITANT_PRODUCTS;
   /** Numéro de fiche refusé par le store; effacé dès que le numéro change (une erreur posée sur le contrôle serait recalculée au changement d’étape). */
   readonly duplicateFormNumber = signal(false);
@@ -59,7 +65,7 @@ export class ObservationFormPage implements OnDestroy {
   get adverseEvents(): FormArray<FormGroup> { return this.form.controls.adverseEvents; }
   products(eventIndex: number): FormArray<FormGroup> { return this.adverseEvents.at(eventIndex).get('concomitantProducts') as FormArray<FormGroup>; }
   ngOnDestroy():void{for(const url of Object.values(this.previews()))if(url.startsWith('blob:'))URL.revokeObjectURL(url);}
-  async ionViewWillEnter(): Promise<void> { this.surveyId = this.route.snapshot.paramMap.get('surveyId') ?? ''; const id = this.route.snapshot.paramMap.get('observationId'); if (!id) { if (!this.sources.length) this.addSource(); return; } this.loading.set(true); try { this.existing = await this.store.findObservation(id); if (!this.existing || this.existing.surveyId !== this.surveyId) throw new Error(); this.patch(this.existing); await this.loadPreviews(); } finally { this.loading.set(false); } }
+  async ionViewWillEnter(): Promise<void> { void this.dictionary.refresh(); this.surveyId = this.route.snapshot.paramMap.get('surveyId') ?? ''; const id = this.route.snapshot.paramMap.get('observationId'); if (!id) { if (!this.sources.length) this.addSource(); return; } this.loading.set(true); try { this.existing = await this.store.findObservation(id); if (!this.existing || this.existing.surveyId !== this.surveyId) throw new Error(); this.patch(this.existing); await this.loadPreviews(); } finally { this.loading.set(false); } }
 
   addUse(): void {
     this.uses.push(new FormGroup({ id: text(false, 64, crypto.randomUUID()), category: text(false,120), reportedIndication:text(false,500), plantPart:text(false,120), reportedPreparation:text(false,800), reportedAdministration:text(false,500), reportedFrequency:text(false,200), reportedPrecautions:text(false,600), notes:text(false,800),
@@ -85,6 +91,7 @@ export class ObservationFormPage implements OnDestroy {
       doseAtEvent: text(false, 200), doseComparison: text(false, 16, 'unknown'), intakesBeforeEvent: integer(0, MAX_INTAKES), treatmentDurationDays: integer(0, MAX_TREATMENT_DAYS),
       patientAgeValue: integer(0, AGE_LIMITS.years), patientAgeUnit: text(false, 8, 'years'), patientAgeGroup: text(false, 16, 'unknown'),
       pregnancy: text(false, 16, 'unknown'), pregnancyMonth: text(false, 2), breastfeeding: text(false, 16, 'unknown'),
+      proposedTerm: text(false, 160), normalizedTerm: text(false, 160), normalizedTermId: text(false, 64), normalizationStatus: text(false, 16, 'pending'), normalizationBy: text(false, 16, 'none'),
     });
     linkAgeGroup(group, 'patientAgeValue', 'patientAgeGroup', 'patientAgeUnit');
     this.adverseEvents.push(group);
@@ -94,6 +101,36 @@ export class ObservationFormPage implements OnDestroy {
     await alert.present(); if ((await alert.onDidDismiss()).role !== 'confirm') return;
     this.adverseEvents.removeAt(index);
   }
+  /** Proposition du dictionnaire pour le terme rapporté saisi (calcul local, aucun envoi). */
+  proposalFor(eventIndex: number): TermProposal | undefined {
+    return bestProposal(String(this.adverseEvents.at(eventIndex).get('reportedTerm')?.value ?? ''), this.dictionary.active());
+  }
+  normalizationStatus(eventIndex: number): string { return String(this.adverseEvents.at(eventIndex).get('normalizationStatus')?.value ?? 'pending'); }
+  /** L'enquêteur accepte la proposition, choisit un autre terme du dictionnaire, ou refuse : le terme rapporté ne change jamais. */
+  decideNormalization(eventIndex: number, decision: 'accept' | 'refuse' | 'reset' | 'choose', termId?: string): void {
+    const group = this.adverseEvents.at(eventIndex);
+    const proposal = this.proposalFor(eventIndex);
+    const chosen: DictionaryTerm | undefined = decision === 'accept' ? proposal?.term : decision === 'choose' ? this.dictionary.byId(termId ?? null) : undefined;
+    if ((decision === 'accept' || decision === 'choose') && !chosen) return;
+    const status = decision === 'reset' ? 'pending' : decision === 'refuse' ? 'refused' : chosen && proposal?.term.id === chosen.id ? 'accepted' : 'modified';
+    group.patchValue({ proposedTerm: proposal?.term.label ?? '', normalizedTerm: chosen?.label ?? '', normalizedTermId: chosen?.id ?? '',
+      normalizationStatus: status, normalizationBy: status === 'pending' ? 'none' : 'collector' });
+    group.markAsDirty();
+  }
+  /** Système suggéré par le terme retenu, quand il n'est pas encore coché (§ 10 : la classification reste modifiable). */
+  suggestedSystem(eventIndex: number): string | undefined {
+    const group = this.adverseEvents.at(eventIndex);
+    const term = this.dictionary.byId(String(group.get('normalizedTermId')?.value || '') || null);
+    const systems = (group.get('bodySystems')?.value ?? []) as string[];
+    return term && term.bodySystem !== 'unclassified' && !systems.includes(term.bodySystem) ? term.bodySystem : undefined;
+  }
+  addSuggestedSystem(eventIndex: number): void {
+    const system = this.suggestedSystem(eventIndex); if (!system) return;
+    const control = this.adverseEvents.at(eventIndex).get('bodySystems');
+    control?.setValue([...((control.value ?? []) as string[]), system]);
+  }
+  systemLabel(value: string): string { return BODY_SYSTEM_OPTIONS.find(([key]) => key === value)?.[1] ?? value; }
+
   addProduct(eventIndex: number): void {
     const products = this.products(eventIndex); if (products.length >= MAX_CONCOMITANT_PRODUCTS) return;
     products.push(new FormGroup({ id: text(false, 64, crypto.randomUUID()), type: text(false, 24, 'medication'), name: text(true, 200), notes: text(false, 500) }));
@@ -199,6 +236,9 @@ function adverseEventInput(event: Record<string, unknown>): ObservationInput['ad
     patientAgeValue: integerValue(event['patientAgeValue'], 0, AGE_LIMITS[patientAgeUnit]), patientAgeUnit, patientAgeGroup: str('patientAgeGroup') || 'unknown',
     pregnancy: allowedValue(YES_NO_UNKNOWN_OPTIONS, event['pregnancy'], 'unknown'), pregnancyMonth: integerValue(event['pregnancyMonth'], 1, 9),
     breastfeeding: allowedValue(YES_NO_UNKNOWN_OPTIONS, event['breastfeeding'], 'unknown'),
+    ...normalizationOf({ proposedTerm: str('proposedTerm'), normalizedTerm: str('normalizedTerm'), normalizedTermId: str('normalizedTermId') || null,
+      normalizationStatus: allowedValue(NORMALIZATION_STATUS_OPTIONS, event['normalizationStatus'], 'pending'),
+      normalizationBy: allowedValue(NORMALIZATION_ACTOR_OPTIONS, event['normalizationBy'], 'none') }),
   } satisfies Omit<AdverseEvent, 'id' | 'observationId'> & { id?: string };
 }
 

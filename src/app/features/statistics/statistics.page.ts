@@ -12,7 +12,7 @@ import {
 import { FrequencyBarsComponent, type FrequencyBar } from '../../shared/components/frequency-bars/frequency-bars.component';
 
 const GROUPS: ReadonlyArray<{ title: string; keys: readonly FrequencyKey[]; tone?: 'vigilance' }> = [
-  { title: 'Manifestations rapportées', keys: ['terms', 'bodySystems', 'severities', 'evolutions', 'onsetCategories', 'patientAgeGroups'], tone: 'vigilance' },
+  { title: 'Manifestations rapportées', keys: ['terms', 'normalizedTerms', 'bodySystems', 'severities', 'evolutions', 'onsetCategories', 'patientAgeGroups'], tone: 'vigilance' },
   { title: 'Usages', keys: ['plantParts', 'preparations', 'routes', 'mixtures'] },
   { title: 'Terrain et informateurs', keys: ['localities', 'informantProfiles', 'informantAgeGroups'] },
 ];
@@ -55,6 +55,15 @@ export class StatisticsPage {
   bars(key: FrequencyKey): FrequencyBar[] {
     const result = this.result();
     return (result?.frequencies[key] ?? []).map((item) => ({ label: frequencyLabel(key, item.value, item.label), count: item.count, share: item.share }));
+  }
+  /** Explication d'un signalement de doublon possible (§ 23) : on invite à vérifier, sans rien fusionner. */
+  duplicateText(kind: string): string {
+    switch (kind) {
+      case 'local-names-same-scientific': return 'Noms locaux rattachés au même nom scientifique présumé.';
+      case 'scientific-names-same-local': return 'Même nom local, noms scientifiques présumés différents : vérifier l’identification botanique.';
+      case 'similar-local-names': return 'Noms locaux d’orthographe proche : peut-être la même plante.';
+      default: return 'Noms scientifiques d’orthographe proche : vérifier la saisie ou l’identification.';
+    }
   }
   /** Nombres au format français, la locale Angular de l'application restant celle par défaut. */
   n(value: number): string { return value.toLocaleString('fr-FR'); }

@@ -1,0 +1,36 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/analysis" text="" /></ion-buttons><ion-title>Harmoniser les termes</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell admin-page">
+  <section class="panel">
+    <p class="eyebrow">Normalisation assistée</p>
+    <h1>Termes rapportés de l’étude</h1>
+    <p>Chaque ligne regroupe les manifestations dont le terme rapporté est identique (casse et guillemets ignorés). Le terme choisi s’applique à toutes ces manifestations. Les paroles du répondant restent inchangées et la décision est attribuée au réviseur.</p>
+    @if (!canReview) {
+      <p class="error-banner" role="alert">Cet écran est réservé aux réviseurs et à l’administrateur.</p>
+    } @else {
+      <div class="actions-row">
+        <ion-button size="small" [fill]="onlyPending() ? 'solid' : 'outline'" (click)="onlyPending.set(true)">À examiner</ion-button>
+        <ion-button size="small" [fill]="onlyPending() ? 'outline' : 'solid'" (click)="onlyPending.set(false)">Tous les termes</ion-button>
+      </div>
+      @if (message()) { <p class="success" aria-live="polite">{{ message() }}</p> }
+      @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }
+      @if (loading()) {
+        <div class="loading"><ion-spinner /> Chargement…</div>
+      } @else {
+        <ul class="review-rows">
+          @for (row of visible(); track row.termKey) {
+            <li>
+              <p class="verbatim">{{ row.label }}<small>{{ row.manifestations }} manifestation(s) · {{ row.pending }} à examiner · {{ row.refused }} sans terme</small></p>
+              @if (row.decisions.length) { <p class="hint">Décisions actuelles : @for (decision of row.decisions; track decision.normalizedTerm; let last = $last) {{{ decision.normalizedTerm }} ({{ decision.count }}){{ last ? '' : ', ' }}}</p> }
+              @if (row.proposal) { <p class="hint">Proposition du dictionnaire : <strong>{{ row.proposal.label }}</strong> ({{ systemLabel(row.proposal.bodySystem) }})</p> }
+              <ion-item><ion-label>Terme normalisé</ion-label><ion-select interface="action-sheet" [value]="chosen(row)" (ionChange)="choose(row, $event.detail.value)"><ion-select-option value="">—</ion-select-option>@for (term of dictionary.active(); track term.id) {<ion-select-option [value]="term.id">{{ term.label }}</ion-select-option>}</ion-select></ion-item>
+              <div class="actions-row">
+                <ion-button size="small" [disabled]="busy() !== ''" (click)="apply(row)">@if (busy() === row.termKey) {<ion-spinner />} @else {Appliquer à {{ row.manifestations }}}</ion-button>
+                <ion-button size="small" fill="outline" [disabled]="busy() !== ''" (click)="apply(row, true)">Aucun terme</ion-button>
+              </div>
+            </li>
+          } @empty { <li class="empty">{{ onlyPending() ? 'Aucun terme à examiner.' : 'Aucune manifestation dans l’étude.' }}</li> }
+        </ul>
+      }
+    }
+  </section>
+</main></ion-content>

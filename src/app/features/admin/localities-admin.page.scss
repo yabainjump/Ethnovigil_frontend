@@ -14,3 +14,17 @@
 .empty, .loading { color: var(--ion-color-medium); }
 .error { color: var(--ion-color-danger); }
 .error-banner { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--ion-color-danger-surface, #fdf2f2); color: var(--ion-color-danger); font-weight: 600; }
+/* J6.1 : dictionnaire des termes (même gabarit que les localités). */
+.term-form { margin: 8px 0 14px; padding: 12px; border: 1px solid var(--app-border); border-radius: 12px; }
+.term-form ion-item { --background: var(--ion-color-mint-light); --border-radius: 12px; margin: 8px 0; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions-row ion-button { min-height: 44px; }
+.locality-list .name small { display: block; margin-top: 2px; color: var(--ion-color-medium); font-weight: 400; font-size: .75rem; }
+.term-list .actions ion-button { min-width: 0; }
+.hint { color: var(--ion-color-medium); font-size: .8rem; line-height: 1.4; }
+.review-rows { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.review-rows li { padding: 12px; border: 1px solid var(--app-border); border-radius: 12px; min-width: 0; }
+.review-rows ion-item { --background: var(--ion-color-mint-light); --border-radius: 12px; margin: 8px 0; }
+.verbatim { margin: 0 0 4px; color: #1f2d28; font-weight: 600; overflow-wrap: anywhere; }
+.verbatim small { display: block; color: var(--ion-color-medium); font-weight: 400; font-size: .75rem; }
+.success { margin: 12px 0 0; color: var(--ion-color-primary); font-weight: 600; overflow-wrap: anywhere; }
