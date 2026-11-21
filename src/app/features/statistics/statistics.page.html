@@ -1,0 +1,92 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/analysis" text="" /></ion-buttons><ion-title>Statistiques</ion-title></ion-toolbar></ion-header>
+<ion-content><main class="page-shell stats-page">
+  <section class="panel intro">
+    <p class="eyebrow">Statistiques descriptives</p>
+    <h1>Ce qui a été rapporté sur le terrain</h1>
+    @if (canSeeStudy()) {
+      <ion-segment [value]="scope()" (ionChange)="setScope($event.detail.value)" aria-label="Données analysées">
+        <ion-segment-button value="own"><ion-label>Mes fiches</ion-label></ion-segment-button>
+        <ion-segment-button value="study"><ion-label>Toute l’étude</ion-label></ion-segment-button>
+      </ion-segment>
+    }
+    <p class="scope-note">{{ scope() === 'study' ? 'Données synchronisées de tous les enquêteurs, calculées sur le serveur.' : 'Vos fiches enregistrées sur cet appareil, calculées hors ligne.' }}</p>
+    <aside class="vigilance-notice" role="note"><strong>Lecture prudente.</strong> Ces effectifs décrivent des déclarations : ils n’établissent ni causalité ni toxicité. Les termes sont regroupés tels qu’ils ont été notés (casse et guillemets ignorés), sans normalisation. Un effectif inférieur à 5 est à interpréter avec prudence.</aside>
+  </section>
+
+  <section class="panel">
+    <h2>Filtres</h2>
+    <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="filters">
+      <ion-item><ion-label>Plante</ion-label><ion-select formControlName="plant" interface="action-sheet"><ion-select-option value="">Toutes</ion-select-option>@for (item of result()?.options?.plants ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Manifestation</ion-label><ion-select formControlName="term" interface="action-sheet"><ion-select-option value="">Toutes</ion-select-option>@for (item of result()?.options?.terms ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Système</ion-label><ion-select formControlName="bodySystem"><ion-select-option value="">Tous</ion-select-option>@for (option of vocab.bodySystems; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Localité</ion-label><ion-select formControlName="locality"><ion-select-option value="">Toutes</ion-select-option>@for (item of result()?.options?.localities ?? []; track item.key) {<ion-select-option [value]="item.key">{{ item.label }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Partie utilisée</ion-label><ion-select formControlName="plantPart"><ion-select-option value="">Toutes</ion-select-option>@for (option of vocab.plantParts; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Préparation</ion-label><ion-select formControlName="preparation"><ion-select-option value="">Toutes</ion-select-option>@for (option of vocab.preparations; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+      <ion-item><ion-label>Voie</ion-label><ion-select formControlName="route"><ion-select-option value="">Toutes</ion-select-option>@for (option of vocab.routes; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+      <div class="filter-actions">
+        <ion-button type="submit" [disabled]="loading()">Appliquer</ion-button>
+        <ion-button type="button" fill="outline" [disabled]="loading() || !activeFilters()" (click)="clearFilters()">Effacer</ion-button>
+      </div>
+    </form>
+  </section>
+
+  @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }
+  @if (loading()) {
+    <div class="loading"><ion-spinner /> Calcul en cours…</div>
+  } @else if (result(); as stats) {
+    <section class="tiles" aria-label="Totaux">
+      <article><strong>{{ n(stats.totals.surveys) }}</strong><span>Enquêtes</span></article>
+      <article><strong>{{ n(stats.totals.observations) }}</strong><span>Observations</span></article>
+      <article><strong>{{ n(stats.totals.plants) }}</strong><span>Plantes recensées</span></article>
+      <article><strong>{{ n(stats.totals.identifiedSpecies) }}</strong><span>Espèces identifiées sur la fiche</span></article>
+      @if (stats.scope === 'study') { <article><strong>{{ n(stats.totals.validatedSpecies) }}</strong><span>Espèces validées par un réviseur</span></article> }
+      <article><strong>{{ n(stats.totals.respondents) }}</strong><span>Répondants</span></article>
+      <article class="vigilance"><strong>{{ n(stats.totals.manifestations) }}</strong><span>Manifestations rapportées</span></article>
+      <article class="vigilance"><strong>{{ n(stats.totals.observationsWithManifestation) }}</strong><span>Observations avec manifestation</span></article>
+      <article><strong>{{ n(stats.totals.associations) }}</strong><span>Associations plante–manifestation</span></article>
+    </section>
+    <p class="generated">Calculé le {{ stats.generatedAt | date: 'dd/MM/yyyy HH:mm' }}@if (activeFilters()) { · {{ activeFilters() }} filtre(s) actif(s)}</p>
+
+    <section class="panel">
+      <h2>Plantes associées au plus grand nombre de manifestations</h2>
+      @if (!stats.plants.length) { <p class="empty">Aucune observation pour ces filtres.</p> } @else {
+        <div class="table-wrap"><table>
+          <caption class="sr-only">Plantes classées par nombre de manifestations rapportées</caption>
+          <thead><tr><th scope="col">Plante</th><th scope="col">Obs.</th><th scope="col">Avec manif.</th><th scope="col">Manif.</th></tr></thead>
+          <tbody>@for (plant of stats.plants.slice(0, 15); track plant.key) {
+            <tr><th scope="row">{{ plant.label }}<small>{{ plant.basis === 'scientific' ? 'nom scientifique présumé' : 'nom local' }}</small></th>
+              <td>{{ plant.observations }}</td><td>{{ plant.observationsWithManifestation }}</td><td>{{ plant.manifestations }}</td></tr>
+          }</tbody>
+        </table></div>
+        @if (stats.plants.length > 15) { <p class="hint">15 premières plantes sur {{ stats.plants.length }} ; l’export CSV contient la liste complète.</p> }
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Associations plante–manifestation</h2>
+      <p class="hint">Nombre de manifestations rapportées pour chaque couple. Une association fréquente mérite une investigation, elle ne prouve rien à elle seule.</p>
+      <div class="bars-grid">
+        <app-frequency-bars title="Plante et système ou appareil" caption="Une manifestation peut toucher plusieurs systèmes" tone="vigilance" [limit]="10" [items]="systemPairs()" />
+        <app-frequency-bars title="Plante et terme rapporté" caption="Termes regroupés sans normalisation" tone="vigilance" [limit]="10" [items]="termPairs()" />
+      </div>
+    </section>
+
+    @for (group of groups; track group.title) {
+      <section class="panel">
+        <h2>{{ group.title }}</h2>
+        <div class="bars-grid">
+          @for (key of group.keys; track key) {
+            <app-frequency-bars [title]="title(key)" [caption]="caption(key)" [items]="bars(key)" [tone]="group.tone ?? 'primary'" />
+          }
+        </div>
+      </section>
+    }
+
+    <section class="panel">
+      <h2>Exporter ces tableaux</h2>
+      <p>Trois fichiers CSV compatibles Excel, au format long, pour l’analyse statistique finale : fréquences, plantes et associations. Ils reprennent les filtres actifs.</p>
+      <ion-button expand="block" fill="outline" [disabled]="exporting()" (click)="exportCsv()">@if (exporting()) {<ion-spinner />} @else {Exporter en CSV}</ion-button>
+      @if (exported().length) { <ul class="results" aria-live="polite">@for (file of exported(); track file.filename) {<li><strong>{{ file.filename }}</strong> · {{ file.location }}</li>}</ul> }
+    </section>
+  }
+</main></ion-content>

@@ -54,6 +54,9 @@ export class DataExportService {
     return report;
   }
 
+  /** Enregistre un CSV produit ailleurs (statistiques J6) au même endroit que les exports J5.2. */
+  saveCsv(filename: string, content: string): Promise<SavedFile> { return this.saveFile(filename, content, 'text/csv;charset=utf-8'); }
+
   private async saveFile(filename: string, content: string, mimeType: string): Promise<SavedFile> {
     if (Capacitor.isNativePlatform()) {
       // Android 10 et antérieurs exigent une autorisation explicite pour Documents; elle est accordée d’office ensuite.
@@ -74,7 +77,7 @@ export class DataExportService {
   }
 }
 
-function timestamp(): string {
+export function timestamp(): string {
   // Heure locale de l'appareil : c'est celle que l'enquêteur lit au moment de l'export.
   const now = new Date(); const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;

@@ -92,6 +92,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'statistics',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/statistics/statistics.page').then((m) => m.StatisticsPage),
+  },
+  {
     path: 'localities-admin',
     canActivate: [authenticatedGuard],
     loadComponent: () =>
