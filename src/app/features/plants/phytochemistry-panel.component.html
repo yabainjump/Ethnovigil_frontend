@@ -1,0 +1,97 @@
+<section class="detail-card phyto" aria-labelledby="phyto-title">
+  <h2 id="phyto-title"><ion-icon name="flask-outline" aria-hidden="true" /> Analyse in silico : phytochimie</h2>
+  <p class="warning"><ion-icon name="warning-outline" aria-hidden="true" />Molécules documentées dans la littérature pour cette plante. Leur présence rapportée ne prouve ni une activité, ni une toxicité, ni un lien avec une manifestation observée.</p>
+
+  @if (offline()) {
+    <p class="muted" role="status">Consultation hors ligne : molécules acceptées enregistrées sur l’appareil. Le lancement et la revue demandent une connexion.</p>
+  }
+
+  @if (overview(); as o) {
+    <div class="counts" aria-label="Compteurs de la phytochimie">
+      <span><strong>{{ o.counts.accepted.metabolites }}</strong><small>Molécules acceptées</small></span>
+      <span><strong>{{ o.counts.pending.metabolites }}</strong><small>À valider</small></span>
+      <span><strong>{{ o.counts.rejected.metabolites }}</strong><small>Rejetées</small></span>
+    </div>
+
+    <div class="launch">
+      @if (!o.canLaunch) {
+        <p class="muted">L’analyse sera possible quand l’espèce aura été validée dans le catalogue par un réviseur.</p>
+      } @else if (!o.lotus) {
+        <p class="muted">Le serveur de calcul n’a pas encore de version de LOTUS importée.</p>
+      } @else {
+        <ion-button (click)="launch()" [disabled]="busy() || active()">Rechercher les métabolites (LOTUS {{ o.lotus.version }})</ion-button>
+        <small>Vos analyses : {{ o.quota.active }}/{{ o.quota.maxActivePerUser }} en cours · {{ o.quota.daily }}/{{ o.quota.maxDailyPerUser }} sur 24 h</small>
+      }
+    </div>
+
+    @if (latest(); as a) {
+      <article class="analysis" [class]="'analysis status-' + a.status" aria-live="polite">
+        <header>
+          <strong>{{ statusLabels[a.status] }}</strong>
+          @if (a.status === 'pending' || a.status === 'running') { <ion-spinner name="dots" aria-hidden="true" /> }
+          <small>Demandée le {{ date(a.createdAt) }} par {{ a.mine ? 'vous' : (a.requestedByName || 'un utilisateur') }}</small>
+        </header>
+        @for (line of summary(a); track line) { <p>{{ line }}</p> }
+        @if (a.safeMessage) { <p class="caution">{{ a.safeMessage }}</p> }
+        @if (versions(a)) { <small class="trace">{{ versions(a) }}@if (a.inputSha256) { · empreinte {{ a.inputSha256.slice(0, 12) }}… }</small> }
+        @if (a.canCancel) { <ion-button size="small" fill="outline" (click)="cancel(a)" [disabled]="busy() || a.cancelRequested">{{ a.cancelRequested ? 'Annulation demandée' : 'Annuler' }}</ion-button> }
+      </article>
+    }
+    @if (history().length) {
+      <details class="history"><summary>Historique des analyses ({{ history().length }})</summary>
+        @for (a of history(); track a.id) {
+          <p><strong>{{ a.kind === 'manual_metabolite' ? 'Saisie manuelle' : 'Recherche LOTUS' }}</strong> · {{ statusLabels[a.status] }} · {{ date(a.createdAt) }}
+            @for (line of summary(a); track line) { <br /><small>{{ line }}</small> }
+            @if (a.safeMessage) { <br /><small class="caution">{{ a.safeMessage }}</small> }</p>
+        }
+      </details>
+    }
+  }
+
+  <h3>Molécules acceptées ({{ accepted().length }})</h3>
+  @if (!accepted().length) { <p class="muted">Aucune molécule validée pour cette plante.</p> }
+  <div class="grid">
+    @for (molecule of accepted().slice(0, acceptedShown()); track molecule.id) { <app-molecule-card [molecule]="molecule" /> }
+  </div>
+  @if (accepted().length > acceptedShown()) { <ion-button fill="clear" (click)="acceptedShown.set(acceptedShown() + 12)">Afficher plus ({{ accepted().length - acceptedShown() }} restantes)</ion-button> }
+
+  @if (overview()?.canReview && pending().length) {
+    <h3>À valider ({{ pending().length }} molécules)</h3>
+    <p class="muted">Vérifiez le nom sous lequel la plante a été trouvée et la référence. Accepter une molécule accepte toutes ses relations en attente ; les molécules acceptées deviennent consultables hors ligne.</p>
+    <div class="review-bar">
+      <label class="pick"><input type="checkbox" [checked]="selection().size === pending().length" (change)="selectAll($any($event.target).checked)" /> Tout sélectionner ({{ selection().size }}/{{ pending().length }})</label>
+      <app-field-label label="Motif de la décision (facultatif)"><ion-input [formControl]="reviewNote" fill="outline" maxlength="1000" /></app-field-label>
+      <div class="actions">
+        <ion-button (click)="review('accepted')" [disabled]="busy() || !selection().size">Accepter la sélection</ion-button>
+        <ion-button fill="outline" color="danger" (click)="review('rejected')" [disabled]="busy() || !selection().size">Rejeter la sélection</ion-button>
+      </div>
+    </div>
+    <div class="grid">
+      @for (molecule of pending().slice(0, pendingShown()); track molecule.id) {
+        <app-molecule-card [molecule]="molecule" [selectable]="true" [selected]="selection().has(molecule.id)" (toggled)="toggle(molecule.id, $event)" />
+      }
+    </div>
+    @if (pending().length > pendingShown()) { <ion-button fill="clear" (click)="pendingShown.set(pendingShown() + 12)">Afficher plus ({{ pending().length - pendingShown() }} restantes)</ion-button> }
+  }
+
+  @if (overview()?.canLaunch) {
+    <details class="manual" [open]="showManual()" (toggle)="showManual.set($any($event.target).open)">
+      <summary>Ajouter un métabolite publié (CID PubChem + DOI)</summary>
+      <p class="muted">Pour une molécule absente de LOTUS. Le serveur vérifie que le DOI existe (doi.org) et contrôle la structure PubChem avec RDKit ; la relation reste ensuite à valider.</p>
+      <form [formGroup]="manualForm" (ngSubmit)="submitManual()">
+        <app-field-label label="CID PubChem"><ion-input formControlName="pubchemCid" inputmode="numeric" fill="outline" maxlength="10" /></app-field-label>
+        <app-field-label label="DOI de la publication"><ion-input formControlName="referenceDoi" fill="outline" placeholder="10.xxxx/…" maxlength="280" /></app-field-label>
+        <ion-item><ion-label>Niveau de preuve</ion-label><ion-select formControlName="evidenceLevel">@for (option of levelOptions; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+        <app-field-label label="Partie de la plante (facultatif)"><ion-input formControlName="plantPart" fill="outline" maxlength="120" /></app-field-label>
+        <app-field-label label="Type d’extrait (facultatif)"><ion-input formControlName="extractType" fill="outline" maxlength="120" /></app-field-label>
+        <app-field-label label="Méthode d’identification (facultatif)"><ion-input formControlName="method" fill="outline" maxlength="200" /></app-field-label>
+        <app-field-label label="Remarque (facultatif)"><ion-textarea formControlName="note" fill="outline" [autoGrow]="true" maxlength="1000" /></app-field-label>
+        <ion-button type="submit" expand="block" [disabled]="busy()">Envoyer pour vérification</ion-button>
+      </form>
+    </details>
+  }
+
+  @if (message()) { <p class="success" aria-live="polite">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (attribution()) { <p class="attribution">Sources : {{ attribution() }} · structures dessinées par RDKit.js.</p> }
+</section>

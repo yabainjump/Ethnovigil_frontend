@@ -1,0 +1,33 @@
+@let item = molecule();
+<article class="molecule" [class.selected]="selected()">
+  @if (selectable()) {
+    <label class="pick"><input type="checkbox" [checked]="selected()" (change)="toggled.emit($any($event.target).checked)" /> Sélectionner</label>
+  }
+  <div class="structure">
+    @if (image(); as url) { <img [src]="url" [alt]="'Structure 2D de ' + item.name" width="260" height="200" /> }
+    @else { <span>{{ drawing() ? 'Dessin de la structure…' : 'Structure non dessinée' }}</span> }
+  </div>
+  <strong class="name" [title]="item.name">{{ item.name }}</strong>
+  <p class="formula">{{ item.formula }} · {{ mass(item.exactMass) }}</p>
+  <p class="family">{{ classification(item) }}</p>
+  <span [class]="'level level-' + item.highestLevel">{{ levels[item.highestLevel] }}</span>
+  @for (code of item.structureWarnings; track code) { <p class="caution">{{ warning(code) }}</p> }
+  <details>
+    <summary>{{ item.evidence.length }} source(s) et identifiants</summary>
+    <ul>
+      @for (evidence of item.evidence; track evidence.id) {
+        <li>
+          @if (evidence.doi) { <a [href]="doiUrl(evidence.doi)" target="_blank" rel="noopener">doi:{{ evidence.doi }}</a> }
+          @else if (evidence.wikidata) { <a [href]="wikidataUrl(evidence.wikidata)" target="_blank" rel="noopener">Wikidata {{ evidence.wikidata }}</a> }
+          <small>{{ levels[evidence.level] }} · {{ evidence.source === 'lotus' ? 'LOTUS ' + (evidence.lotusVersion ?? '') : 'saisie d’un chercheur' }}</small>
+          <small [class.caution]="uncertain(evidence)">Trouvé sous « <i>{{ evidence.matchedName }}</i> » ({{ matchLabel(evidence.matchKind) }}){{ uncertain(evidence) ? ' : à vérifier' : '' }}</small>
+          @if (details(evidence)) { <small>{{ details(evidence) }}</small> }
+          @if (evidence.note) { <small>{{ evidence.note }}</small> }
+        </li>
+      }
+    </ul>
+    <p class="ids">InChIKey {{ item.inchikey }}
+      @if (item.pubchemCid) { · <a [href]="'https://pubchem.ncbi.nlm.nih.gov/compound/' + item.pubchemCid" target="_blank" rel="noopener">PubChem {{ item.pubchemCid }}</a> }
+    </p>
+  </details>
+</article>

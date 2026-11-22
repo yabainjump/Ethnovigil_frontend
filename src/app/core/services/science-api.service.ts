@@ -23,12 +23,15 @@ import type {
 import { ApiConfigService } from './api-config.service';
 import { AuthSessionService } from './auth-session.service';
 import { ETHNOBOTANY_REPOSITORY } from '../data/ethnobotany.repository';
+import { readCachedPhytochemistry } from '../data/phytochemistry-cache';
+import { InsilicoService } from './insilico.service';
 @Injectable({ providedIn: 'root' })
 export class ScienceApiService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfigService);
   private readonly auth = inject(AuthSessionService);
   private readonly catalog = inject(ETHNOBOTANY_REPOSITORY);
+  private readonly insilico = inject(InsilicoService);
   species(search = '') {
     return this.speciesFiltered({ search });
   }
@@ -83,9 +86,14 @@ export class ScienceApiService {
         await cacheDetail(normalized);
       return normalized;
     } catch {
-      const cached = await readDetail(id);
-      if (!cached) throw new Error('detail_unavailable');
-      return { ...cached, externalSources: cached.externalSources ?? [] };
+      const [cached, phytochemistry] = await Promise.all([readDetail(id), readCachedPhytochemistry(id).catch(() => null)]);
+      const offline = phytochemistry ? { attribution: phytochemistry.attribution, metabolites: phytochemistry.metabolites } : undefined;
+      if (cached) return { ...cached, externalSources: cached.externalSources ?? [], phytochemistry: cached.phytochemistry ?? offline };
+      // Fiche jamais ouverte en ligne : résumé reconstitué depuis le paquet catalogue téléchargé (ADR-0026).
+      const species = (await this.catalog.listCachedCatalogSpecies('')).find((item) => item.id === id);
+      if (!species) throw new Error('detail_unavailable');
+      return { ...species, vernacularNames: [], images: [], assertions: [], bibliography: [], externalSources: [], observations: [],
+        phytochemistry: offline, offlineSummary: true };
     }
   }
   startScientificImport(names: string[], source = 'federated') {
@@ -122,6 +130,8 @@ export class ScienceApiService {
       pages = result.pages; page++;
     } while (page <= pages);
     await this.catalog.replaceCatalogPackage(item.id, item.version, species);
+    // Molécules acceptées des espèces du paquet, dessinées ensuite hors ligne par RDKit.js (J7).
+    await this.insilico.downloadPackage(item.id);
     return species.length;
   }
   importItems(filters: {

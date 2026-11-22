@@ -21,6 +21,7 @@ import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
 import { ScienceApiService } from '../../core/services/science-api.service';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { LiteratureEditorComponent } from './literature-editor.component';
+import { PhytochemistryPanelComponent } from './phytochemistry-panel.component';
 @Component({
   selector: 'app-plant-detail',
   templateUrl: './plant-detail.page.html',
@@ -33,6 +34,7 @@ import { LiteratureEditorComponent } from './literature-editor.component';
     IonIcon,
     IonSpinner,
     LiteratureEditorComponent,
+    PhytochemistryPanelComponent,
   ],
 })
 export class PlantDetailPage {

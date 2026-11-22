@@ -1,3 +1,4 @@
+import type { SpeciesPhytochemistry } from './insilico.model';
 export interface BotanicalSpecies {
   id: string;
   scientificName: string;
@@ -35,6 +36,10 @@ export interface BotanicalSpeciesDetail extends BotanicalSpecies {
   bibliography: Array<Record<string, unknown>>;
   externalSources: Array<Record<string, unknown>>;
   observations: Array<Record<string, unknown>>;
+  /** Relations plante–métabolite acceptées (J7) ; absentes des fiches mises en cache avant J7. */
+  phytochemistry?: SpeciesPhytochemistry;
+  /** Fiche reconstituée hors ligne à partir d'un paquet catalogue, sans les rubriques non téléchargées. */
+  offlineSummary?: boolean;
 }
 export interface ScientificImportItem {
   id: string;

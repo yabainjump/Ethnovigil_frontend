@@ -90,7 +90,7 @@ export class PlantsPage implements OnDestroy {
   }
   async downloadPackage(item: CatalogPackage) {
     this.loading.set(true);
-    try { const count = await this.api.downloadCatalogPackage(item); this.packageMessage.set(`${count} taxon(s) enregistrés dans le stockage local chiffré Android.`); }
+    try { const count = await this.api.downloadCatalogPackage(item); this.packageMessage.set(`${count} taxon(s) enregistrés hors ligne, avec leurs molécules acceptées.`); }
     catch { this.packageMessage.set('Téléchargement du catalogue ciblé impossible.'); }
     finally { this.loading.set(false); }
   }
