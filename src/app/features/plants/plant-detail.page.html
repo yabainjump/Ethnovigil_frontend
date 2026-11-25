@@ -59,6 +59,7 @@
       @if (plant.bibliography.length) { <h3>Bibliographie et API sources</h3>@for (ref of plant.bibliography; track value(ref, 'id')) { <p class="reference"><strong>{{providerLabel(value(ref, 'provider'))}}</strong> · <a [href]="value(ref, 'official_url')" target="_blank" rel="noopener">{{ value(ref, 'title') }}</a> · {{ value(ref, 'publication_year') || 'année inconnue' }} · {{ value(ref, 'review_status') }}</p> } }
     </section>
     <app-phytochemistry-panel [plant]="plant" (changed)="ionViewWillEnter()" />
+    @if (!plant.offlineSummary) { <app-toxicity-panel [plant]="plant" /> }
     @if (canEditLiterature && !plant.offlineSummary) { <app-literature-editor [plant]="plant" (changed)="ionViewWillEnter()" /> }
   }
 </main></ion-content>

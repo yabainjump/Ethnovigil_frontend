@@ -1,0 +1,111 @@
+<section class="detail-card toxicity" aria-labelledby="toxicity-title">
+  <h2 id="toxicity-title"><ion-icon name="flask-outline" aria-hidden="true" /> Toxicologie prédictive</h2>
+
+  @if (overview(); as o) {
+    <p class="warning"><ion-icon name="warning-outline" aria-hidden="true" />{{ o.notice }}</p>
+
+    <div class="counts" aria-label="Compteurs de la toxicologie">
+      <span><strong>{{ o.counts.accepted }}</strong><small>Prédictions acceptées</small></span>
+      <span><strong>{{ o.counts.pending }}</strong><small>À valider</small></span>
+      <span><strong>{{ o.counts.rejected }}</strong><small>Rejetées</small></span>
+    </div>
+
+    @if (!o.canSubmit) {
+      <p class="muted">L’espèce doit d’abord être validée dans le catalogue par un réviseur.</p>
+    } @else if (openSubmission(); as submission) {
+      <article class="submission" [class]="'submission status-' + submission.status">
+        <header>
+          <strong>{{ statusLabels[submission.status] }}</strong>
+          @if (submission.status === 'importing') { <ion-spinner name="dots" aria-hidden="true" /> }
+          <small>{{ submission.moleculeCount }} molécule(s) · créé le {{ dateTime(submission.createdAt) }} par {{ submission.mine ? 'vous' : (submission.requestedByName || 'un utilisateur') }}</small>
+        </header>
+        @if (submission.analysisError) { <p class="caution">{{ submission.analysisError }}</p> }
+        <ol class="steps">
+          <li>Téléchargez la liste des molécules acceptées.
+            <ion-button size="small" fill="outline" [disabled]="busy()" (click)="downloadMolecules(submission)">Télécharger la liste</ion-button>
+          </li>
+          <li>Soumettez-la à {{ submission.tool === 'protox3' ? 'ProTox 3.0' : 'votre outil' }}, puis enregistrez son fichier de résultats.</li>
+          <li>Déposez ce fichier ici. Le serveur de calcul le lit, sans rien recalculer.
+            <label class="upload"><input type="file" accept=".csv,.txt,.tsv,text/csv" [disabled]="busy()" (change)="upload(submission, $any($event.target))" /><span>Choisir le fichier de résultats</span></label>
+          </li>
+        </ol>
+        @if (submission.canCancel) { <ion-button size="small" fill="clear" color="danger" [disabled]="busy()" (click)="cancel(submission)">Annuler ce lot</ion-button> }
+      </article>
+    } @else {
+      <details class="new-batch" [open]="showForm()" (toggle)="showForm.set($any($event.target).open)">
+        <summary>Préparer un lot de prédictions</summary>
+        <p class="muted">Seules les molécules déjà acceptées en phytochimie sont soumises. Indiquez l’outil et sa version exacte : ils sont conservés avec chaque prédiction.</p>
+        <form [formGroup]="form" (ngSubmit)="createSubmission()">
+          <ion-item><ion-label>Outil</ion-label><ion-select formControlName="tool">@for (option of toolOptions; track option[0]) {<ion-select-option [value]="option[0]">{{ option[1] }}</ion-select-option>}</ion-select></ion-item>
+          <app-field-label label="Version de l’outil"><ion-input formControlName="toolVersion" fill="outline" placeholder="3.0" maxlength="60" /></app-field-label>
+          <app-field-label label="Date du calcul (facultatif)"><ion-input formControlName="predictedOn" type="date" fill="outline" /></app-field-label>
+          <app-field-label label="Remarque (facultatif)"><ion-textarea formControlName="note" fill="outline" [autoGrow]="true" maxlength="1000" /></app-field-label>
+          <ion-button type="submit" expand="block" [disabled]="busy()">Créer le lot</ion-button>
+        </form>
+      </details>
+    }
+
+    @if (o.canReview && pending().length) {
+      <h3>À valider ({{ pending().length }} molécules)</h3>
+      <p class="muted">Vérifiez que le modèle, sa version et la date correspondent bien au fichier que vous avez produit. Accepter une molécule accepte toutes ses prédictions en attente.</p>
+      <div class="review-bar">
+        <label class="pick"><input type="checkbox" [checked]="selection().size === pending().length" (change)="selectAll($any($event.target).checked)" /> Tout sélectionner ({{ selection().size }}/{{ pending().length }})</label>
+        <app-field-label label="Motif de la décision (facultatif)"><ion-input [formControl]="reviewNote" fill="outline" maxlength="1000" /></app-field-label>
+        <div class="actions">
+          <ion-button [disabled]="busy() || !selection().size" (click)="review('accepted')">Accepter la sélection</ion-button>
+          <ion-button fill="outline" color="danger" [disabled]="busy() || !selection().size" (click)="review('rejected')">Rejeter la sélection</ion-button>
+        </div>
+      </div>
+      @for (molecule of pending(); track molecule.metaboliteId) {
+        <article class="molecule" [class.selected]="selection().has(molecule.metaboliteId)">
+          <label class="pick"><input type="checkbox" [checked]="selection().has(molecule.metaboliteId)" (change)="toggle(molecule.metaboliteId, $any($event.target).checked)" /> {{ molecule.name }}</label>
+          <ng-container *ngTemplateOutlet="table; context: { $implicit: molecule }" />
+        </article>
+      }
+    }
+
+    <h3>Prédictions acceptées ({{ accepted().length }} molécules)</h3>
+    @if (!accepted().length) { <p class="muted">Aucune prédiction validée pour cette plante.</p> }
+    @for (molecule of accepted(); track molecule.metaboliteId) {
+      <article class="molecule"><strong>{{ molecule.name }}</strong><ng-container *ngTemplateOutlet="table; context: { $implicit: molecule }" /></article>
+    }
+
+    @if (history().length) {
+      <details class="history"><summary>Lots précédents ({{ history().length }})</summary>
+        @for (submission of history(); track submission.id) {
+          <p><strong>{{ submission.tool === 'protox3' ? 'ProTox 3.0' : 'Outil générique' }} {{ submission.toolVersion }}</strong> · {{ statusLabels[submission.status] }} · {{ dateTime(submission.createdAt) }}
+            @if (submission.sourceFileName) { <br /><small>Fichier {{ submission.sourceFileName }}@if (submission.sourceSha256) { , empreinte {{ submission.sourceSha256.slice(0, 12) }}… }</small> }
+            @for (line of summary(submission); track line) { <br /><small>{{ line }}</small> }
+            @if (submission.analysisError) { <br /><small class="caution">{{ submission.analysisError }}</small> }</p>
+        }
+      </details>
+    }
+  } @else if (offline()) {
+    <p class="muted" role="status">La toxicologie prédictive demande une connexion : elle n’est pas enregistrée sur l’appareil.</p>
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+
+  @if (message()) { <p class="success" aria-live="polite">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+</section>
+
+<ng-template #table let-molecule>
+  @for (group of groups(molecule); track group.category) {
+    <h4>{{ group.label }}</h4>
+    <table>
+      <caption class="sr-only">{{ group.label }} pour {{ molecule.name }}</caption>
+      <thead><tr><th scope="col">Point étudié</th><th scope="col">Résultat du modèle</th><th scope="col">Confiance</th></tr></thead>
+      <tbody>
+        @for (prediction of group.predictions; track prediction.id) {
+          <tr>
+            <th scope="row">{{ prediction.endpointLabel }}</th>
+            <td [class.unknown]="!prediction.outcome">{{ value(prediction) }}</td>
+            <td [class.unknown]="prediction.probability === null">{{ confidence(prediction) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  <p class="provenance">{{ provenance(molecule.predictions[0]) }}</p>
+</ng-template>

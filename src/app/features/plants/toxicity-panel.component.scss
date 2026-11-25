@@ -1,0 +1,47 @@
+:host { display: block; }
+.toxicity { padding: 20px; border: 1px solid var(--app-border); border-radius: 20px; background: #fff; box-shadow: var(--app-shadow-level-1); }
+.toxicity h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ion-color-forest); }
+.toxicity h2 ion-icon { color: var(--ion-color-primary); }
+.toxicity h3 { margin: 18px 0 8px; color: var(--ion-color-forest); font-size: .98rem; }
+.toxicity h4 { margin: 12px 0 4px; color: var(--ion-color-primary); font-size: .84rem; }
+.warning { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 12px; background: var(--ion-color-warning-surface); color: #714d18; }
+.muted { color: var(--ion-color-medium); font-size: .86rem; }
+.caution { color: #714d18; font-weight: 600; font-size: .86rem; }
+.counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.counts span { display: flex; flex-direction: column; padding: 12px; border-radius: 12px; background: var(--ion-color-mint-light); }
+.counts strong { color: var(--ion-color-primary); font-size: 22px; }
+.counts small { color: var(--ion-color-medium); font-weight: 700; }
+.submission { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border-radius: 12px; border-left: 4px solid var(--ion-color-primary); background: var(--ion-color-mint-light); overflow-wrap: anywhere; }
+.submission.status-failed { border-left-color: var(--ion-color-danger); }
+.submission.status-importing { border-left-color: #b7791f; }
+.submission header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.submission header small { color: var(--ion-color-medium); }
+.steps { display: grid; gap: 10px; margin: 0; padding-left: 20px; font-size: .88rem; }
+.steps li { padding-left: 2px; }
+.steps ion-button { display: block; margin-top: 6px; min-height: 44px; }
+.upload { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; }
+.upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.upload span { padding: 10px 14px; border: 1px solid var(--ion-color-primary); border-radius: 11px; color: var(--ion-color-primary); font-size: .8rem; font-weight: 800; cursor: pointer; }
+.upload input:focus-visible + span { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+.new-batch, .history { margin: 12px 0; }
+.new-batch summary, .history summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ion-color-primary); font-weight: 750; }
+.history p { margin: 6px 0; font-size: .84rem; overflow-wrap: anywhere; }
+.review-bar { display: grid; gap: 6px; margin-bottom: 10px; padding: 10px; border: 1px solid var(--app-border); border-radius: 12px; }
+.pick { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; color: var(--ion-color-forest); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions ion-button { min-height: 44px; }
+.molecule { margin: 10px 0; padding: 12px; border: 1px solid var(--app-border); border-radius: 12px; overflow-wrap: anywhere; }
+.molecule.selected { border-color: var(--ion-color-primary); box-shadow: 0 0 0 2px var(--ion-color-primary) inset; }
+.molecule > strong { color: var(--ion-color-forest); }
+table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+/* `break-word` plutôt que `anywhere` : un nom de point n'est coupé que s'il ne tient pas, jamais en plein milieu. */
+th, td { padding: 7px 6px; border-bottom: 1px solid var(--app-border); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+thead th { color: var(--ion-color-medium); font-size: .72rem; font-weight: 700; }
+tbody th { font-weight: 650; }
+td.unknown { color: var(--ion-color-medium); font-style: italic; }
+.provenance { margin: 4px 0 0; color: var(--ion-color-medium); font-size: .74rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+ion-item { --background: var(--ion-color-mint-light); --border-radius: 12px; margin: 8px 0; }
+.success { color: var(--ion-color-primary); font-weight: 600; }
+.error { color: var(--ion-color-danger); font-weight: 600; }
+@media (max-width: 480px) { .toxicity { padding: 16px; } .counts strong { font-size: 18px; } table { font-size: .78rem; } th, td { padding: 6px 4px; } }

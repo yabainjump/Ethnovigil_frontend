@@ -22,6 +22,7 @@ import { ScienceApiService } from '../../core/services/science-api.service';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { LiteratureEditorComponent } from './literature-editor.component';
 import { PhytochemistryPanelComponent } from './phytochemistry-panel.component';
+import { ToxicityPanelComponent } from './toxicity-panel.component';
 @Component({
   selector: 'app-plant-detail',
   templateUrl: './plant-detail.page.html',
@@ -35,6 +36,7 @@ import { PhytochemistryPanelComponent } from './phytochemistry-panel.component';
     IonSpinner,
     LiteratureEditorComponent,
     PhytochemistryPanelComponent,
+    ToxicityPanelComponent,
   ],
 })
 export class PlantDetailPage {
