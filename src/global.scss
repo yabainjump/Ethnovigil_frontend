@@ -99,3 +99,33 @@ ion-select::part(text) { white-space: normal; overflow-wrap: anywhere; line-heig
 .normalization .link { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--ion-color-primary); font: inherit; font-weight: 700; cursor: pointer; }
 .normalization .link:focus-visible { outline: 3px solid var(--ion-color-primary); outline-offset: 2px; }
 .normalization .link { margin-left: 6px; }
+
+/* Cases à cocher natives : rendu explicite. Sans style, le WebView Android en thème sombre les dessinait
+   en carrés foncés pleins, confondus avec des cases cochées (recette J7 du 25 novembre 2026). */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid var(--ion-color-medium);
+  border-radius: 5px;
+  background: #fff;
+  cursor: pointer;
+}
+input[type='checkbox']::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: translate(0, -1px) rotate(45deg);
+  opacity: 0;
+}
+input[type='checkbox']:checked { border-color: var(--ion-color-primary); background: var(--ion-color-primary); }
+input[type='checkbox']:checked::after { opacity: 1; }
+input[type='checkbox']:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+input[type='checkbox']:disabled { opacity: .45; cursor: not-allowed; }
