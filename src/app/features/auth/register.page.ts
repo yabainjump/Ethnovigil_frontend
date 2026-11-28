@@ -21,7 +21,6 @@ import { addIcons } from 'ionicons';
 import {
   eyeOffOutline,
   eyeOutline,
-  leafOutline,
   personAddOutline,
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
@@ -85,7 +84,6 @@ export class RegisterPage {
     addIcons({
       eyeOffOutline,
       eyeOutline,
-      leafOutline,
       personAddOutline,
       shieldCheckmarkOutline,
     });

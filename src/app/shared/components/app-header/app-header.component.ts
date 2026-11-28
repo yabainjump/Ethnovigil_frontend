@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { IonBadge, IonButton, IonHeader, IonIcon, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cloudOfflineOutline, leafOutline, radioOutline } from 'ionicons/icons';
+import { cloudOfflineOutline, radioOutline } from 'ionicons/icons';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { ConnectivityService } from '../../../core/services/connectivity.service';
 
@@ -35,7 +35,7 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
-    addIcons({ radioOutline, cloudOfflineOutline, leafOutline });
+    addIcons({ radioOutline, cloudOfflineOutline });
   }
 
   ngOnInit(): void {
