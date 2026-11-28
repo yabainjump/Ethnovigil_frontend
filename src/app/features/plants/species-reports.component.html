@@ -1,0 +1,49 @@
+<section class="reports-card" aria-labelledby="reports-title">
+  <h2 id="reports-title"><ion-icon name="document-text-outline" aria-hidden="true" /> Rapport scientifique</h2>
+  <p class="muted">
+    Un rapport rassemble les douze rubriques de la plante, en PDF et en CSV, et distingue les données de terrain, documentaires,
+    expérimentales et prédites. Chaque version est archivée ; une version validée ne change plus.
+  </p>
+
+  <div class="produce">
+    <ion-button (click)="generate()" [disabled]="busy() || !canGenerate()">
+      @if (busy()) { <ion-spinner slot="start" name="crescent" /> } Produire un rapport
+    </ion-button>
+    @if (!canGenerate()) { <small>La fiche doit d’abord être validée (bloc « Validation de la fiche »).</small> }
+  </div>
+
+  @if (message()) { <p class="ok" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+  @if (loading()) { <p class="muted" role="status"><ion-spinner name="dots" /> Chargement des rapports…</p> }
+  @else if (!reports().length) { <p class="muted">Aucun rapport produit pour cette plante.</p> }
+
+  @for (report of reports(); track report.id) {
+    <article class="report" [class]="'report status-' + report.status">
+      <header>
+        <strong>Version {{ report.version }}</strong>
+        <span class="chip">{{ labels[report.status] }}</span>
+      </header>
+      <p>Produit le {{ date(report.generatedAt) }} par {{ report.generatedBy }}</p>
+      @if (report.reviewedAt) {
+        <p>{{ labels[report.status] }} le {{ date(report.reviewedAt) }} par {{ report.reviewedBy }}@if (report.reviewNote) { — {{ report.reviewNote }} }</p>
+      }
+      <p class="summary">{{ summaryText(report) }}</p>
+      <div class="actions">
+        <ion-button size="small" fill="outline" [disabled]="busy()" (click)="download(report, 'pdf')"><ion-icon slot="start" name="download-outline" />PDF</ion-button>
+        <ion-button size="small" fill="outline" [disabled]="busy()" (click)="download(report, 'csv')"><ion-icon slot="start" name="download-outline" />CSV</ion-button>
+      </div>
+      @if (report.status === 'draft') {
+        <div class="review">
+          <app-field-label label="Motif de la décision (facultatif)">
+            <ion-input [formControl]="note" fill="outline" maxlength="1000" [counter]="true" />
+          </app-field-label>
+          <div class="actions">
+            <ion-button size="small" [disabled]="busy() || note.invalid" (click)="review(report, 'validated')">Valider ce rapport</ion-button>
+            <ion-button size="small" fill="outline" color="danger" [disabled]="busy() || note.invalid" (click)="review(report, 'rejected')">Rejeter</ion-button>
+          </div>
+        </div>
+      }
+    </article>
+  }
+</section>

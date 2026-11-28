@@ -63,6 +63,8 @@
     </section>
     <app-phytochemistry-panel [plant]="plant" (changed)="ionViewWillEnter()" />
     @if (!plant.offlineSummary) { <app-toxicity-panel [plant]="plant" /> }
+    <!-- Rapport scientifique (J8.1, ADR-0030) : réviseurs et administrateur, en ligne. -->
+    @if (canEditLiterature && !plant.offlineSummary) { <app-species-reports [plant]="plant" /> }
     @if (canEditLiterature && !plant.offlineSummary) { <app-literature-editor [plant]="plant" (changed)="ionViewWillEnter()" /> }
   }
 </main></ion-content>

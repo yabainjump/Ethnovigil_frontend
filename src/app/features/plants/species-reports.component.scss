@@ -1,0 +1,20 @@
+:host { display: block; }
+.reports-card { padding: 20px; border: 1px solid var(--app-border); border-radius: 20px; background: #fff; box-shadow: var(--app-shadow-level-1); }
+.reports-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ion-color-forest); }
+.reports-card h2 ion-icon { color: var(--ion-color-primary); }
+.muted { color: var(--ion-color-medium); font-size: .86rem; }
+.produce { display: grid; gap: 4px; margin: 10px 0; }
+.produce ion-button { min-height: 44px; justify-self: start; }
+.produce small { color: var(--ion-color-medium); }
+.report { display: grid; gap: 4px; margin: 10px 0; padding: 12px; border-left: 4px solid #b7791f; border-radius: 12px; background: var(--ion-color-warning-surface); overflow-wrap: anywhere; }
+.report.status-validated { border-left-color: var(--ion-color-forest); background: var(--ion-color-mint-light); }
+.report.status-rejected { border-left-color: var(--ion-color-danger); background: #fdecec; }
+.report header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.report p { margin: 0; font-size: .86rem; }
+.report .summary { color: var(--ion-color-medium); }
+.chip { padding: 2px 8px; border-radius: 999px; background: #fff; font-size: .78rem; font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.actions ion-button { min-height: 40px; }
+.review { margin-top: 6px; }
+.ok { color: var(--ion-color-forest); font-weight: 700; }
+.error { color: var(--ion-color-danger); font-weight: 700; }

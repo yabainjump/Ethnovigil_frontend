@@ -22,6 +22,7 @@ import { ScienceApiService } from '../../core/services/science-api.service';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { LiteratureEditorComponent } from './literature-editor.component';
 import { PhytochemistryPanelComponent } from './phytochemistry-panel.component';
+import { SpeciesReportsComponent } from './species-reports.component';
 import { SpeciesValidationComponent } from './species-validation.component';
 import { ToxicityPanelComponent } from './toxicity-panel.component';
 @Component({
@@ -37,6 +38,7 @@ import { ToxicityPanelComponent } from './toxicity-panel.component';
     IonSpinner,
     LiteratureEditorComponent,
     PhytochemistryPanelComponent,
+    SpeciesReportsComponent,
     SpeciesValidationComponent,
     ToxicityPanelComponent,
   ],

@@ -57,24 +57,52 @@ export class DataExportService {
   /** Enregistre un CSV produit ailleurs (statistiques J6) au même endroit que les exports J5.2. */
   saveCsv(filename: string, content: string): Promise<SavedFile> { return this.saveFile(filename, content, 'text/csv;charset=utf-8'); }
 
+  /** Enregistre un fichier binaire tel quel (rapports J8.1 : PDF, et CSV avec son BOM), au même endroit que les exports. */
+  async saveBlob(filename: string, blob: Blob): Promise<SavedFile> {
+    if (Capacitor.isNativePlatform()) {
+      await ensureStoragePermission();
+      // Sans encodage, Filesystem attend du base64 et écrit les octets exacts.
+      await Filesystem.writeFile({ directory: Directory.Documents, path: `${EXPORT_FOLDER}/${filename}`, data: await toBase64(blob), recursive: true });
+      return { filename, location: `Documents/${EXPORT_FOLDER}` };
+    }
+    return browserDownload(filename, blob);
+  }
+
   private async saveFile(filename: string, content: string, mimeType: string): Promise<SavedFile> {
     if (Capacitor.isNativePlatform()) {
-      // Android 10 et antérieurs exigent une autorisation explicite pour Documents; elle est accordée d’office ensuite.
-      if ((await Filesystem.checkPermissions()).publicStorage !== 'granted' && (await Filesystem.requestPermissions()).publicStorage !== 'granted')
-        throw new Error('storage_permission_denied');
+      await ensureStoragePermission();
       await Filesystem.writeFile({ directory: Directory.Documents, path: `${EXPORT_FOLDER}/${filename}`, data: content, encoding: Encoding.UTF8, recursive: true });
       return { filename, location: `Documents/${EXPORT_FOLDER}` };
     }
-    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-    try {
-      const link = document.createElement('a');
-      link.href = url; link.download = filename; link.rel = 'noopener';
-      document.body.appendChild(link); link.click(); link.remove();
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-    return { filename, location: 'Téléchargements du navigateur' };
+    return browserDownload(filename, new Blob([content], { type: mimeType }));
   }
+}
+
+// Android 10 et antérieurs exigent une autorisation explicite pour Documents; elle est accordée d’office ensuite.
+async function ensureStoragePermission(): Promise<void> {
+  if ((await Filesystem.checkPermissions()).publicStorage !== 'granted' && (await Filesystem.requestPermissions()).publicStorage !== 'granted')
+    throw new Error('storage_permission_denied');
+}
+
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '');
+    reader.onerror = () => reject(reader.error ?? new Error('read_failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function browserDownload(filename: string, blob: Blob): SavedFile {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = url; link.download = filename; link.rel = 'noopener';
+    document.body.appendChild(link); link.click(); link.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return { filename, location: 'Téléchargements du navigateur' };
 }
 
 export function timestamp(): string {
