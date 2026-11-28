@@ -1,0 +1,23 @@
+<section class="validation-card" aria-labelledby="validation-title">
+  <h2 id="validation-title"><ion-icon name="shield-checkmark-outline" aria-hidden="true" /> Validation de la fiche</h2>
+
+  <p class="state" [class]="'state status-' + status()">
+    <strong>{{ labels[status()] }}</strong>
+    @if (decidedOn()) { <small>depuis le {{ decidedOn() }}</small> }
+  </p>
+  <p class="muted">{{ explanation() }}</p>
+  @if (recordedNote()) { <p class="recorded"><small>Motif enregistré</small>{{ recordedNote() }}</p> }
+
+  <app-field-label label="Motif de la décision (facultatif)">
+    <ion-input [formControl]="note" fill="outline" maxlength="1000" [counter]="true" />
+  </app-field-label>
+
+  <div class="actions">
+    @for (action of actions(); track action.status) {
+      <ion-button [fill]="action.primary ? 'solid' : 'outline'" [color]="action.status === 'retired' ? 'danger' : 'primary'"
+        [disabled]="busy() || note.invalid" (click)="decide(action.status)">{{ action.label }}</ion-button>
+    }
+  </div>
+  @if (message()) { <p class="ok" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+</section>

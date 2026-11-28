@@ -117,6 +117,11 @@ export class ScienceApiService {
   scientificConnectors() {
     return firstValueFrom(this.http.get<ScientificConnectorStatus[]>(`${this.config.apiUrl()}/v1/scientific-imports/connectors`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
   }
+  /** Validation, remise en brouillon ou retrait d'une fiche d'espèce (ADR-0029), réviseurs et administrateur. */
+  setSpeciesValidation(id: string, status: BotanicalSpecies['validationStatus'], note: string) {
+    return firstValueFrom(this.http.patch<{ id: string; validationStatus: BotanicalSpecies['validationStatus']; version: number }>(
+      `${this.config.apiUrl()}/v1/species/${id}/validation`, { status, note }, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000)));
+  }
   pauseScientificImport(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-imports/${id}/pause`, {}, { headers: this.auth.authorizationHeaders })); }
   resumeScientificImport(id: string) { return firstValueFrom(this.http.patch(`${this.config.apiUrl()}/v1/scientific-imports/${id}/resume`, {}, { headers: this.auth.authorizationHeaders })); }
   catalogPackages() { return firstValueFrom(this.http.get<CatalogPackage[]>(`${this.config.apiUrl()}/v1/catalog-packages`, { headers: this.auth.authorizationHeaders }).pipe(timeout(10000))); }

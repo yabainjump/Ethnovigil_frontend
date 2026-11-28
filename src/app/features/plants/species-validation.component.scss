@@ -1,0 +1,16 @@
+:host { display: block; }
+.validation-card { padding: 20px; border: 1px solid var(--app-border); border-radius: 20px; background: #fff; box-shadow: var(--app-shadow-level-1); }
+.validation-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ion-color-forest); }
+.validation-card h2 ion-icon { color: var(--ion-color-primary); }
+.state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 6px; padding: 10px 12px; border-left: 4px solid var(--ion-color-medium); border-radius: 12px; background: var(--ion-color-mint-light); }
+.state small { color: var(--ion-color-medium); }
+.state.status-validated { border-left-color: var(--ion-color-forest); }
+.state.status-draft { border-left-color: #b7791f; background: var(--ion-color-warning-surface); }
+.state.status-retired { border-left-color: var(--ion-color-danger); background: #fdecec; }
+.muted { margin: 0 0 10px; color: var(--ion-color-medium); font-size: .86rem; }
+.recorded { display: grid; gap: 2px; margin: 0 0 10px; overflow-wrap: anywhere; }
+.recorded small { color: var(--ion-color-medium); font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions ion-button { min-height: 44px; }
+.ok { color: var(--ion-color-forest); font-weight: 700; }
+.error { color: var(--ion-color-danger); font-weight: 700; }

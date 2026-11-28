@@ -20,6 +20,9 @@
       </div>
     </section>
 
+    <!-- Validation de la fiche (ADR-0029) : mêmes rôles que la base bibliographique, en ligne seulement. -->
+    @if (canEditLiterature && !plant.offlineSummary) { <app-species-validation [plant]="plant" (changed)="ionViewWillEnter()" /> }
+
     @if (plant.offlineSummary) { <p class="warning" role="status"><ion-icon name="warning-outline" />Fiche résumée hors ligne, issue du catalogue téléchargé : ouvrez-la une fois connectée pour la mettre en cache complète.</p> }
     <section class="fact-grid" aria-label="Résumé de la fiche">
       <article><strong>{{ plant.observations.length }}</strong><small>Observations</small></article>
