@@ -8,7 +8,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "node tools/run-with-upper-drive.mjs node_modules/@angular/cli/bin/ng.js test",
     "lint": "ng lint",
     "android:setup-jdk": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-jdk21.ps1",
     "android:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1"
