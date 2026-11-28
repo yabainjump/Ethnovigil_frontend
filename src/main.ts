@@ -1,6 +1,7 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { inject, provideAppInitializer } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { sessionExpiryInterceptor } from './app/core/http/session-expiry.interceptor';
 import { RouteReuseStrategy, provideRouter, withComponentInputBinding, withPreloading, PreloadAllModules } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
@@ -22,7 +23,7 @@ bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([sessionExpiryInterceptor])),
     { provide: ETHNOBOTANY_REPOSITORY, useFactory: createRepository },
     provideAppInitializer(() => inject(AuthSessionService).restoreSession()),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
