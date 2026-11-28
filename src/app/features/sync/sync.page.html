@@ -1,4 +1,4 @@
-<ion-header><ion-toolbar><ion-title>Synchronisation</ion-title></ion-toolbar></ion-header>
+<ion-header><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/profile" text="" /></ion-buttons><ion-title>Synchronisation</ion-title></ion-toolbar></ion-header>
 <ion-content><main class="page-shell sync-page">
   <section class="status-card" [class.warning]="sync.state()==='failed'||sync.state()==='conflict'">
     <span class="status-icon"><ion-icon [name]="sync.state()==='synced'?'cloud-done-outline':sync.state()==='offline'?'cloud-offline-outline':'refresh-outline'" /></span>
@@ -35,10 +35,11 @@
   @if(sync.lastError()){<p class="message error"><ion-icon name="warning-outline" />{{sync.lastError()}}</p>}
   @if(auth.error()){<p class="message error"><ion-icon name="warning-outline" />{{auth.error()}}</p>}
 
-  <section class="panel"><h2>Serveur</h2><p>L’adresse peut être adaptée au réseau local de test. Aucun mot de passe n’y est enregistré.</p>
+  <!-- Réglage réservé aux versions de développement : en production, l’adresse est fixée à la compilation. -->
+  @if(config.overrideAllowed){<section class="panel"><h2>Serveur</h2><p>L’adresse peut être adaptée au réseau local de test. Aucun mot de passe n’y est enregistré.</p>
     <form [formGroup]="apiForm" (ngSubmit)="saveApiUrl()"><ion-input label="URL de l’API" labelPlacement="stacked" fill="outline" formControlName="apiUrl" placeholder="https://192.168.1.20:3443/api" />
       <ion-button type="submit" fill="outline" expand="block">Enregistrer l’adresse</ion-button></form>
-  </section>
+  </section>}
 
   @if(auth.user(); as user){
     <section class="panel"><h2>Session</h2><p><strong>{{user.displayName}}</strong><br>{{user.phoneE164||user.email}}</p>

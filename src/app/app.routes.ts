@@ -35,10 +35,12 @@ export const routes: Routes = [
           import('./features/science/science.page').then((m) => m.SciencePage),
       },
       {
-        path: 'more',
+        // Ouverte depuis le menu ⋮ du profil ; l'onglet « Plus » a disparu.
+        path: 'sync',
         loadComponent: () =>
           import('./features/sync/sync.page').then((m) => m.SyncPage),
       },
+      { path: 'more', redirectTo: 'profile', pathMatch: 'full' },
       {
         path: 'profile',
         loadComponent: () =>

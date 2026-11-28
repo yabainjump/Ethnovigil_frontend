@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { clipboardOutline, flaskOutline, gridOutline, leafOutline, settingsOutline } from 'ionicons/icons';
+import { clipboardOutline, flaskOutline, gridOutline, leafOutline, personCircleOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-tabs',
@@ -11,6 +11,6 @@ import { clipboardOutline, flaskOutline, gridOutline, leafOutline, settingsOutli
 })
 export class TabsPage {
   constructor() {
-    addIcons({ gridOutline, clipboardOutline, leafOutline, flaskOutline, settingsOutline });
+    addIcons({ gridOutline, clipboardOutline, leafOutline, flaskOutline, personCircleOutline });
   }
 }

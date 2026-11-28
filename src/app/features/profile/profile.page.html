@@ -1,4 +1,9 @@
-<app-header />
+<app-header [showProfileButton]="false">
+  <!-- Menu ⋮ : ce que contenait l'ancien onglet « Plus ». -->
+  <ion-button header-end slot="end" class="header-menu-button" fill="clear" aria-label="Ouvrir le menu" aria-haspopup="menu" (click)="openMenu($event)">
+    <ion-icon slot="icon-only" name="ellipsis-vertical" aria-hidden="true" />
+  </ion-button>
+</app-header>
 <ion-content
   ><main class="profile-shell">
     @if(loading()){

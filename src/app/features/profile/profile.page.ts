@@ -1,7 +1,7 @@
 import { computed, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { IonButton, IonContent, IonIcon, IonSpinner } from '@ionic/angular';
+import { IonButton, IonContent, IonIcon, IonSpinner, PopoverController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   callOutline,
@@ -10,6 +10,7 @@ import {
   clipboardOutline,
   cloudOfflineOutline,
   documentTextOutline,
+  ellipsisVertical,
   flaskOutline,
   languageOutline,
   leafOutline,
@@ -28,6 +29,7 @@ import { ScienceApiService } from '../../core/services/science-api.service';
 import { SurveyStoreService } from '../../core/services/survey-store.service';
 import { SyncEngineService } from '../../core/services/sync-engine.service';
 import { AppHeaderComponent } from '../../shared/components/app-header/app-header.component';
+import { ProfileMenuComponent, type ProfileMenuChoice } from './profile-menu.component';
 
 @Component({
   selector: 'app-profile',
@@ -48,6 +50,7 @@ export class ProfilePage {
   readonly sync = inject(SyncEngineService);
   private readonly science = inject(ScienceApiService);
   private readonly router = inject(Router);
+  private readonly popovers = inject(PopoverController);
   readonly photoPreview = signal<string | null>(null);
   readonly accreditations = signal<Accreditation[]>([]);
   readonly loading = signal(false);
@@ -84,6 +87,7 @@ export class ProfilePage {
       clipboardOutline,
       cloudOfflineOutline,
       documentTextOutline,
+      ellipsisVertical,
       flaskOutline,
       languageOutline,
       leafOutline,
@@ -135,6 +139,18 @@ export class ProfilePage {
   }
   async synchronize(): Promise<void> {
     await this.sync.retryNow();
+  }
+  /** Menu ⋮ : déroulé sous le bouton, il renvoie le choix à sa fermeture. */
+  async openMenu(event: Event): Promise<void> {
+    const menu = await this.popovers.create({
+      component: ProfileMenuComponent,
+      componentProps: { isAdmin: this.auth.user()?.role === 'admin' },
+      event, side: 'bottom', alignment: 'end', cssClass: 'profile-menu-popover',
+    });
+    await menu.present();
+    const { data } = await menu.onDidDismiss<ProfileMenuChoice>();
+    if (data === 'logout') await this.logout();
+    else if (data) await this.router.navigateByUrl(data);
   }
   async logout(): Promise<void> {
     await this.auth.logout();

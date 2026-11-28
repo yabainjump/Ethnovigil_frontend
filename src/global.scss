@@ -129,3 +129,9 @@ input[type='checkbox']:checked { border-color: var(--ion-color-primary); backgro
 input[type='checkbox']:checked::after { opacity: 1; }
 input[type='checkbox']:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
 input[type='checkbox']:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Menu ⋮ de la page Profil (design.md § 5.1) : bouton de 44 px, menu affiché en surimpression hors de la page. */
+.header-menu-button { min-width: 44px; min-height: 44px; --padding-start: 8px; --padding-end: 8px; color: var(--ion-color-forest); }
+.profile-menu { min-width: 240px; padding: 6px 0; }
+.profile-menu ion-item { --min-height: 48px; font-weight: 600; }
+.profile-menu .menu-separated { margin-top: 4px; border-top: 1px solid var(--app-border); }

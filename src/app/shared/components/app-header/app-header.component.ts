@@ -23,6 +23,8 @@ import { ConnectivityService } from '../../../core/services/connectivity.service
 export class AppHeaderComponent implements OnInit, OnDestroy {
   readonly title = input('EthnoVigil');
   readonly subtitle = input('');
+  /** Masqué sur la page Profil elle-même, où il mènerait à la page courante. */
+  readonly showProfileButton = input(true);
   readonly connectivity = inject(ConnectivityService);
   readonly auth = inject(AuthSessionService);
   readonly photoUrl = signal<string | null>(null);

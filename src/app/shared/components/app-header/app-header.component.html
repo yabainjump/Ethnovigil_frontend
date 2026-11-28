@@ -12,9 +12,13 @@
       <ion-icon [name]="connectivity.online() ? 'radio-outline' : 'cloud-offline-outline'" aria-hidden="true" />
       <span>{{ connectivity.online() ? 'En ligne' : 'Hors ligne' }}</span>
     </div>
-    <ion-button class="profile-button" slot="end" fill="clear" routerLink="/profile" aria-label="Ouvrir mon profil">
-      @if (photoUrl()) { <img [src]="photoUrl()" alt="" /> }
-      @else { <span aria-hidden="true">{{ initials() }}</span> }
-    </ion-button>
+    @if (showProfileButton()) {
+      <ion-button class="profile-button" slot="end" fill="clear" routerLink="/profile" aria-label="Ouvrir mon profil">
+        @if (photoUrl()) { <img [src]="photoUrl()" alt="" /> }
+        @else { <span aria-hidden="true">{{ initials() }}</span> }
+      </ion-button>
+    }
+    <!-- Action propre à la page (le menu ⋮ du profil, par exemple). -->
+    <ng-content select="[header-end]" />
   </ion-toolbar>
 </ion-header>
