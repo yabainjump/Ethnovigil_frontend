@@ -1,0 +1,54 @@
+<section class="lp-section science" id="rigueur" aria-labelledby="rigueur-title">
+  <div class="lp-wrap layout">
+    <div>
+      <header class="lp-head" appReveal>
+        <p class="lp-eyebrow"><b>02</b> Rigueur scientifique</p>
+        <h2 class="lp-title" id="rigueur-title">La science reste <em>entre des mains humaines.</em></h2>
+        <p class="lp-lead">EthnoVigil structure, propose et compare. Il ne conclut jamais à la place des chercheurs.</p>
+      </header>
+      <div class="principles">
+        @for (item of principles; track item.title; let i = $index) {
+          <article class="principle" [appReveal]="i * 80">
+            <span class="icon"><ion-icon [name]="item.icon" aria-hidden="true" /></span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.text }}</p>
+          </article>
+        }
+      </div>
+    </div>
+
+    <div class="demo" appReveal="150">
+      <div class="demo-head">
+        <span class="badge">Démonstration</span>
+        <h3>Essayez la normalisation des termes</h3>
+        <p>Écrivez une manifestation comme un répondant la décrirait.</p>
+      </div>
+      <label class="lp-sr" for="lp-term">Terme rapporté par le répondant</label>
+      <input id="lp-term" type="text" [maxLength]="maxLength" autocomplete="off" spellcheck="false" placeholder="Ex. : la tête tourne"
+        [value]="term()" (input)="onInput($event)" />
+      <div class="samples" role="group" aria-label="Exemples">
+        @for (sample of samples; track sample) {
+          <button type="button" [class.on]="term() === sample" (click)="setTerm(sample)">{{ sample }}</button>
+        }
+      </div>
+      <div class="result" aria-live="polite">
+        @if (proposal(); as found) {
+          <div class="line"><small>Terme rapporté · inchangé</small><q>{{ term().trim() }}</q></div>
+          <ion-icon class="arrow" name="arrow-down" aria-hidden="true" />
+          <div class="line proposal"><small>Proposition du dictionnaire · {{ reasonLabel(found.reason) }}</small><strong>{{ found.term.label }}</strong></div>
+          <div class="decide" role="group" aria-label="Décision de l’enquêteur">
+            <button type="button" class="ok" [attr.aria-pressed]="decision() === 'accepted'" (click)="decision.set('accepted')">Accepter</button>
+            <button type="button" [attr.aria-pressed]="decision() === 'corrected'" (click)="decision.set('corrected')">Corriger</button>
+            <button type="button" class="no" [attr.aria-pressed]="decision() === 'refused'" (click)="decision.set('refused')">Refuser</button>
+          </div>
+          @if (decision(); as chosen) {<p class="outcome">{{ decisionMessage(chosen, found.term.label) }}</p>}
+        } @else if (term().trim()) {
+          <p class="empty">Aucune proposition : mieux vaut aucune suggestion qu’une suggestion trompeuse. Le terme reste tel quel.</p>
+        } @else {
+          <p class="empty">La proposition s’affichera ici.</p>
+        }
+      </div>
+      <p class="fine">Calcul effectué dans votre navigateur : rien n’est enregistré ni envoyé. Dictionnaire de départ de 40 termes, encore « à valider » par l’équipe de recherche.</p>
+    </div>
+  </div>
+</section>

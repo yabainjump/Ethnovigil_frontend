@@ -1,0 +1,21 @@
+:host { display: block; }
+.notice { border-top: 1px solid #f7e2c2; background: #fef6ec; color: #5b3d0c; }
+.inner { display: flex; align-items: flex-start; gap: 16px; padding-block: 30px; }
+.inner > ion-icon { flex: none; color: #9a6700; font-size: 28px; }
+.notice h2 { margin: 0 0 6px; color: #6f4710; font-size: 15px; font-weight: 800; }
+.notice p { max-width: 110ch; margin: 0; font-size: 14px; line-height: 1.6; }
+.footer { padding-top: 64px; background: #081a15; color: rgba(225, 240, 233, .7); font-size: 14.5px; }
+.cols { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 40px; padding-bottom: 48px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -.02em; text-decoration: none; }
+.brand img { border-radius: 50%; }
+.motto { margin: 16px 0 6px; color: #9be0bb; font-weight: 700; }
+.about p:last-child { max-width: 42ch; margin: 0; }
+nav { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+nav h2 { margin: 0 0 10px; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+nav a { padding: 6px 0; color: rgba(225, 240, 233, .7); text-decoration: none; transition: color .2s; }
+nav a:hover { color: #fff; }
+.legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 22px 28px; border-top: 1px solid rgba(155, 224, 187, .1); font-size: 13px; }
+@media (max-width: 760px) {
+  .cols { grid-template-columns: 1fr 1fr; }
+  .about { grid-column: 1 / -1; }
+}

@@ -22,6 +22,8 @@ npm audit --omit=dev
 
 L’API doit tourner séparément (voir `ethnovigil_backend`).
 
+Sur le web, la racine `/` présente EthnoVigil à un visiteur non connecté (page d’accueil, aussi accessible par `/accueil`) ; l’application Android ouvre directement la connexion.
+
 ## Android
 
 Un JDK 21 local, ignoré par Git, est installé sans modifier Java globalement :

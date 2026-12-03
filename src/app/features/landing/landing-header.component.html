@@ -1,0 +1,38 @@
+<header class="nav" [class.solid]="solid() || open()">
+  <div class="lp-wrap bar">
+    <a class="brand" href="#haut" (click)="go($event, 'haut')">
+      <img src="assets/brand/ethnovigil-mark-128.png" alt="" width="36" height="36" />
+      <span>EthnoVigil</span><small>CM</small>
+    </a>
+    <nav class="links" aria-label="Sections de la page">
+      @for (section of sections; track section.id) {
+        <a [href]="'#' + section.id" (click)="go($event, section.id)">{{ section.label }}</a>
+      }
+    </nav>
+    <div class="actions">
+      @if (authenticated()) {
+        <a class="lp-btn lp-btn--light cta" routerLink="/dashboard">Mon espace <ion-icon name="arrow-forward" aria-hidden="true" /></a>
+      } @else {
+        <a class="login" routerLink="/auth/login">Se connecter</a>
+        <a class="lp-btn lp-btn--light cta" routerLink="/auth/register">Créer un compte</a>
+      }
+      <button class="menu" type="button" aria-controls="lp-menu" [attr.aria-expanded]="open()"
+        [attr.aria-label]="open() ? 'Fermer le menu' : 'Ouvrir le menu'" (click)="open.set(!open())">
+        <ion-icon [name]="open() ? 'close-outline' : 'menu-outline'" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+  <div id="lp-menu" class="panel" [hidden]="!open()">
+    <nav class="lp-wrap" aria-label="Menu">
+      @for (section of sections; track section.id) {
+        <a [href]="'#' + section.id" (click)="go($event, section.id)">{{ section.label }}</a>
+      }
+      @if (authenticated()) {
+        <a class="lp-btn lp-btn--light" routerLink="/dashboard">Mon espace</a>
+      } @else {
+        <a routerLink="/auth/login">Se connecter</a>
+        <a class="lp-btn lp-btn--light" routerLink="/auth/register">Créer un compte</a>
+      }
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,73 @@
+<div class="device" aria-hidden="true">
+  <div class="screen">
+    <div class="status"><span>09:41</span><i class="island"></i><span><ion-icon name="wifi-outline" /> 87 %</span></div>
+    <div class="bar"><img src="assets/brand/ethnovigil-mark-128.png" alt="" width="22" height="22" /><b>EthnoVigil</b><small>CM</small><em class="tag live">En ligne</em></div>
+    @switch (screen()) {
+      @case ('survey') {
+        <div class="view">
+          <p class="cap">Nouvelle observation</p>
+          <div class="steps">@for (n of [1,2,3,4,5,6,7]; track n) {<i [class.done]="n <= 4"></i>}</div>
+          <p class="sub">Étape 4 sur 7 · Manifestations</p>
+          <div class="card"><small>Terme rapporté par le répondant</small><q>Mal au ventre après la décoction</q></div>
+          <div class="card"><small>Gravité</small><div class="chips"><span>Inconnue</span><span class="sel">Légère</span><span>Modérée</span><span>Sévère</span></div></div>
+          <div class="card"><small>Conséquence</small><b>Arrêt de la plante</b></div>
+          <div class="row"><span class="tag info"><ion-icon name="location-outline" /> GPS ± 6 m</span><span class="tag"><ion-icon name="camera-outline" /> 3 photos</span></div>
+          <span class="btn">Enregistrer sur l’appareil</span>
+        </div>
+      }
+      @case ('sync') {
+        <div class="view">
+          <p class="cap">Synchronisation</p>
+          <div class="ring"><ion-icon name="cloud-done-outline" /><b>Tout est à jour</b><small>Dernier envoi il y a 2 min</small></div>
+          <ul class="list">
+            <li><ion-icon name="checkmark-circle" /><span><b>Fiche n° 014</b><small>Envoyée au serveur</small></span></li>
+            <li><ion-icon name="checkmark-circle" /><span><b>3 photographies</b><small>Transférées, stockage privé</small></span></li>
+            <li><ion-icon name="sync-outline" /><span><b>Reprise après coupure</b><small>Sans doublon</small></span></li>
+          </ul>
+        </div>
+      }
+      @case ('normalize') {
+        <div class="view">
+          <p class="cap">Harmoniser les termes</p>
+          <div class="card"><small>Terme rapporté · inchangé</small><q>mal au ventre</q></div>
+          <div class="card prop"><small>Proposition du dictionnaire</small><b>Douleur abdominale</b><span class="tag warn">À valider</span></div>
+          <div class="acts"><span class="ok">Accepter</span><span>Corriger</span><span class="no">Refuser</span></div>
+          <div class="card cmp"><ion-icon name="git-compare-outline" /><span><b>Doublon possible</b><small>Deux fiches proches, à examiner</small></span></div>
+        </div>
+      }
+      @case ('analysis') {
+        <div class="view">
+          <p class="cap">Statistiques de terrain</p>
+          <div class="card"><small>Manifestations rapportées par plante</small>
+            @for (bar of bars; track bar.name) {<div class="hbar"><span>{{ bar.name }}</span><i [style.width.%]="bar.value"></i></div>}
+          </div>
+          <div class="card cmp"><ion-icon name="git-compare-outline" /><span><b>Terrain et littérature</b><small>Pistes à investiguer, sans conclusion</small></span></div>
+          <div class="card cmp"><ion-icon name="flask-outline" /><span><b>Métabolites</b><small>Relations à valider par un réviseur</small></span></div>
+        </div>
+      }
+      @default {
+        <div class="view">
+          <p class="cap">Bonjour,</p>
+          <p class="hello">équipe de terrain</p>
+          <div class="mission"><small>MISSION DE TERRAIN</small><b>Nouvelle observation</b><span>Commencer</span></div>
+          <div class="grid">
+            <div><b>12</b><small>Enquêtes</small></div><div><b>48</b><small>Observations</small></div>
+            <div><b>96</b><small>Photos</small></div><div><b>23</b><small>Plantes</small></div>
+          </div>
+          <div class="plants">
+            <div><i><ion-icon name="leaf-outline" /></i><b>Vernonia amygdalina</b><small>Ndolé</small></div>
+            <div><i class="alt"><ion-icon name="leaf-outline" /></i><b>Ocimum gratissimum</b><small>Massep</small></div>
+          </div>
+          <div class="card cmp"><ion-icon name="cloud-done-outline" /><span><b>Observation enregistrée</b><small>Synchronisée il y a 2 min</small></span></div>
+        </div>
+      }
+    }
+    <nav class="tabs">
+      <ion-icon name="grid-outline" [class.act]="screen() === 'dashboard'" />
+      <ion-icon name="clipboard-outline" [class.act]="screen() === 'survey' || screen() === 'sync'" />
+      <ion-icon name="leaf-outline" />
+      <ion-icon name="analytics-outline" [class.act]="screen() === 'normalize' || screen() === 'analysis'" />
+      <ion-icon name="person-circle-outline" />
+    </nav>
+  </div>
+</div>

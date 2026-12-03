@@ -1,0 +1,40 @@
+<section class="lp-section lp-dark journey" id="parcours" aria-labelledby="parcours-title">
+  <div class="lp-wrap">
+    <header class="lp-head" appReveal>
+      <p class="lp-eyebrow"><b>01</b> Parcours</p>
+      <h2 class="lp-title" id="parcours-title">Quatre gestes, <em>du marché au laboratoire.</em></h2>
+      <p class="lp-lead">Une même fiche traverse toute l’étude : saisie sur le terrain, synchronisée, harmonisée puis analysée, sans jamais perdre la parole d’origine.</p>
+    </header>
+    <div class="layout">
+      <div class="story" appReveal>
+        <div class="tabs" role="tablist" aria-label="Étapes du parcours" (keydown)="onKey($event)">
+          @for (item of steps; track item.id; let i = $index) {
+            <button type="button" role="tab" class="tab" [id]="'tab-' + item.id" [class.active]="active() === i"
+              [attr.aria-selected]="active() === i" [attr.aria-controls]="'panel-parcours'" [tabIndex]="active() === i ? 0 : -1" (click)="select(i)">
+              <span class="num">0{{ i + 1 }}</span>{{ item.label }}
+            </button>
+          }
+        </div>
+        <div class="panel" id="panel-parcours" role="tabpanel" [attr.aria-labelledby]="'tab-' + step().id">
+          @for (item of [step()]; track item.id) {
+            <div class="content">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.text }}</p>
+              <ul>
+                @for (point of item.points; track point) {
+                  <li><ion-icon name="checkmark-circle" aria-hidden="true" />{{ point }}</li>
+                }
+              </ul>
+            </div>
+          }
+          <div class="progress" aria-hidden="true">
+            @for (item of steps; track item.id; let i = $index) {<i [class.on]="i <= active()"></i>}
+          </div>
+        </div>
+      </div>
+      <div class="device" appReveal="120">
+        <app-landing-phone [screen]="step().screen" />
+      </div>
+    </div>
+  </div>
+</section>

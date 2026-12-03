@@ -1,0 +1,44 @@
+<section class="hero" id="haut" aria-labelledby="hero-title">
+  <svg class="decor" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <path class="stem" d="M1500 -40 L901 428 M-60 860 L381 515" />
+    @for (leaf of fronds; track $index) {
+      <g [attr.transform]="leaf.transform"><path class="leaf" d="M0 0C-.62-.42-.6-1.45 0-2C.6-1.45.62-.42 0 0Z" /><path class="rib" d="M0 0V-1.9" /></g>
+    }
+  </svg>
+  <div class="lp-wrap grid">
+    <div class="copy">
+      <p class="kicker"><i></i>Ethnobotanique · Phytovigilance · Cameroun</p>
+      <h1 id="hero-title">De l’observation à la <em>connaissance scientifique.</em></h1>
+      <p class="lead">
+        EthnoVigil accompagne les enquêtes ethnobotaniques de terrain. Il recueille, même sans réseau, les usages des plantes
+        médicinales et les manifestations indésirables rapportées, puis les structure pour l’analyse, sous le contrôle des chercheurs.
+      </p>
+      <div class="ctas">
+        @if (authenticated()) {
+          <a class="lp-btn lp-btn--primary" routerLink="/dashboard">Accéder à mon espace <ion-icon name="arrow-forward" aria-hidden="true" /></a>
+        } @else {
+          <a class="lp-btn lp-btn--primary" routerLink="/auth/login">Ouvrir l’application web <ion-icon name="arrow-forward" aria-hidden="true" /></a>
+          <a class="lp-btn lp-btn--ghost" routerLink="/auth/register">Créer un compte</a>
+        }
+      </div>
+      <ul class="trust">
+        <li><ion-icon name="cloud-offline-outline" aria-hidden="true" />Hors ligne d’abord</li>
+        <li><ion-icon name="lock-closed-outline" aria-hidden="true" />Données chiffrées</li>
+        <li><ion-icon name="shield-checkmark-outline" aria-hidden="true" />Validation humaine</li>
+      </ul>
+    </div>
+    <figure class="visual">
+      <app-landing-phone screen="dashboard" />
+      <div class="float one" aria-hidden="true">
+        <span class="ico"><ion-icon name="cloud-offline-outline" /></span>
+        <span><b>Hors ligne d’abord</b><small>La saisie ne dépend pas du réseau</small></span>
+      </div>
+      <div class="float two" aria-hidden="true">
+        <small>Terme rapporté</small><q>mal au ventre</q>
+        <span class="to"><b>Douleur abdominale</b><em>À valider</em></span>
+      </div>
+      <figcaption>Écran d’illustration</figcaption>
+    </figure>
+  </div>
+  <a class="cue" href="#parcours" (click)="discover($event)">Découvrir le parcours <ion-icon name="arrow-down" aria-hidden="true" /></a>
+</section>

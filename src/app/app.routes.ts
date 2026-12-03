@@ -3,8 +3,14 @@ import {
   anonymousGuard,
   authenticatedGuard,
 } from './core/guards/authenticated.guard';
+import { publicLandingGuard } from './core/guards/landing.guard';
+
+const loadLandingPage = () => import('./features/landing/landing.page').then((m) => m.LandingPage);
 
 export const routes: Routes = [
+  // Racine du site web pour un visiteur non connecté ; ailleurs, la route suivante s'applique inchangée.
+  { path: '', pathMatch: 'full', canMatch: [publicLandingGuard], loadComponent: loadLandingPage },
+  { path: 'accueil', loadComponent: loadLandingPage },
   {
     path: '',
     canActivate: [authenticatedGuard],

@@ -1,0 +1,57 @@
+<section class="lp-section roles" id="roles" aria-labelledby="roles-title">
+  <div class="lp-wrap">
+    <header class="lp-head" appReveal>
+      <p class="lp-eyebrow"><b>03</b> Rôles</p>
+      <h2 class="lp-title" id="roles-title">Trois rôles, <em>une même étude.</em></h2>
+      <p class="lp-lead">Chacun voit et décide ce qui relève de sa responsabilité. Un statut scientifique n’est jamais attribué automatiquement : il suit une accréditation.</p>
+    </header>
+    <div class="role-grid">
+      @for (role of roles; track role.title; let i = $index) {
+        <article class="role" [appReveal]="i * 100">
+          <span class="icon"><ion-icon [name]="role.icon" aria-hidden="true" /></span>
+          <h3>{{ role.title }}</h3>
+          <p>{{ role.text }}</p>
+          <ul>
+            @for (point of role.points; track point) {<li><ion-icon name="checkmark-circle" aria-hidden="true" />{{ point }}</li>}
+          </ul>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="lp-section access" id="acces" aria-labelledby="acces-title">
+  <div class="lp-wrap">
+    <header class="lp-head" appReveal>
+      <p class="lp-eyebrow"><b>04</b> Accès</p>
+      <h2 class="lp-title" id="acces-title">Sur le web comme <em>sur le terrain.</em></h2>
+    </header>
+    <div class="access-grid">
+      <article class="card web" appReveal>
+        <span class="icon"><ion-icon name="desktop-outline" aria-hidden="true" /></span>
+        <h3>Application web</h3>
+        <p>Rien à installer : EthnoVigil s’ouvre dans un navigateur récent, sur ordinateur comme sur tablette. C’est l’espace naturel de la revue scientifique, des statistiques de l’étude et de l’administration du référentiel.</p>
+        @if (authenticated()) {
+          <a class="lp-btn lp-btn--primary" routerLink="/dashboard">Accéder à mon espace <ion-icon name="arrow-forward" aria-hidden="true" /></a>
+        } @else {
+          <div class="ctas">
+            <a class="lp-btn lp-btn--primary" routerLink="/auth/login">Se connecter <ion-icon name="arrow-forward" aria-hidden="true" /></a>
+            <a class="lp-btn lp-btn--outline" routerLink="/auth/register">Créer un compte</a>
+          </div>
+        }
+      </article>
+      <article class="card android" appReveal="120">
+        <span class="icon"><ion-icon name="phone-portrait-outline" aria-hidden="true" /></span>
+        <h3>Application Android</h3>
+        <p>Conçue pour les marchés et la brousse. Les fiches rejoignent l’étude dès que le réseau revient.</p>
+        <ul class="features">
+          <li><ion-icon name="cloud-offline-outline" aria-hidden="true" />Collecte entièrement hors ligne</li>
+          <li><ion-icon name="lock-closed-outline" aria-hidden="true" />Base locale chiffrée</li>
+          <li><ion-icon name="camera-outline" aria-hidden="true" />Appareil photo de l’appareil</li>
+          <li><ion-icon name="location-outline" aria-hidden="true" />Position GPS de l’observation</li>
+        </ul>
+        <span class="req">Android 7.0 ou version ultérieure</span>
+      </article>
+    </div>
+  </div>
+</section>

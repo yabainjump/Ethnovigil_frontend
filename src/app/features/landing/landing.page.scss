@@ -1,0 +1,50 @@
+// Styles partagés par les sections de la page d'accueil. Encapsulation désactivée : tout reste préfixé `.lp`.
+.lp-host { background: #0b231c; }
+.lp {
+  --lp-ink: #0f1e1a; --lp-green: #006851; --lp-green-dark: #005b47; --lp-leaf: #9be0bb; --lp-sage: #dff2ea;
+  --lp-mint: #ebfef6; --lp-cream: #f8f3ef; --lp-muted: #3e4944; --lp-line: #daece5; --lp-dark: #0b231c;
+  position: relative; flex: 1; height: 100%; overflow-x: hidden; overflow-y: auto; background: #f7fbf8; color: var(--lp-ink);
+  font-family: var(--ion-font-family); font-size: 16px; line-height: 1.6; -webkit-overflow-scrolling: touch;
+}
+.lp main:focus { outline: none; }
+.lp h1, .lp h2, .lp h3, .lp p { margin-top: 0; }
+// global.scss fixe l'interlignage des titres de l'application en pixels ; ici il suit la taille, sans priorité ajoutée.
+:where(.lp) :is(h1, h2, h3) { line-height: 1.2; }
+.lp-wrap { width: min(100% - 40px, 1180px); margin-inline: auto; }
+.lp-section { padding-block: clamp(72px, 10vw, 128px); scroll-margin-top: 64px; }
+.lp-head { max-width: 760px; margin-bottom: clamp(36px, 5vw, 60px); }
+.lp-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; color: var(--lp-green); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.lp-eyebrow b { padding: 3px 9px; border-radius: 999px; background: var(--lp-sage); font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; }
+.lp-title { margin-bottom: 18px; color: var(--lp-ink); font-size: clamp(30px, 4.4vw, 52px); font-weight: 800; line-height: 1.08; letter-spacing: -.035em; }
+.lp-title em { color: var(--lp-green); font-style: normal; }
+.lp-lead { max-width: 62ch; margin-bottom: 0; color: var(--lp-muted); font-size: clamp(16px, 1.6vw, 18.5px); }
+.lp-dark { background: var(--lp-dark); color: #d7e9e1; }
+.lp-dark .lp-title { color: #fff; }
+.lp-dark .lp-title em { color: var(--lp-leaf); }
+.lp-dark .lp-lead { color: rgba(215, 233, 225, .78); }
+.lp-dark .lp-eyebrow { color: var(--lp-leaf); }
+.lp-dark .lp-eyebrow b { background: rgba(155, 224, 187, .14); }
+.lp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px;
+  border: 1px solid transparent; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.2;
+  text-decoration: none; cursor: pointer; transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.lp-btn:hover { transform: translateY(-2px); }
+.lp-btn ion-icon { font-size: 18px; }
+.lp-btn--primary { background: var(--lp-green); color: #fff; box-shadow: 0 12px 28px -8px rgba(0, 104, 81, .55); }
+.lp-btn--primary:hover { background: var(--lp-green-dark); }
+.lp-btn--light { background: #fff; color: var(--lp-ink); }
+.lp-btn--ghost { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .06); color: #fff; }
+.lp-btn--ghost:hover { background: rgba(255, 255, 255, .12); }
+.lp-btn--outline { border-color: var(--lp-line); background: #fff; color: var(--lp-ink); }
+.lp a:focus-visible, .lp button:focus-visible, .lp input:focus-visible { outline: 3px solid #5fc3d6; outline-offset: 3px; }
+.lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lp-skip { position: absolute; top: -80px; left: 16px; z-index: 60; padding: 10px 16px; border-radius: 10px; background: #fff; color: var(--lp-ink); font-weight: 700; }
+.lp-skip:focus { top: 12px; }
+.lp-reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
+.lp-reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal { opacity: 1; transform: none; transition: none; }
+  .lp-btn { transition: none; }
+  .lp-btn:hover { transform: none; }
+}

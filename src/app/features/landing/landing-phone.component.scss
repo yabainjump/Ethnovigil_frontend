@@ -1,0 +1,55 @@
+// Maquette compacte : la feuille reste sous le budget de 4 ko par composant (angular.json).
+:host { --w: 284px; display: block; width: var(--w); max-width: 100%; color: #0f1e1a; font-size: 10px; line-height: 1.35; }
+.device { padding: 9px; border-radius: 46px; background: linear-gradient(145deg, #2b3a35, #070d0b 60%); box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 40px 80px -20px rgba(0,0,0,.55); }
+.screen { display: flex; flex-direction: column; aspect-ratio: 9 / 19; overflow: hidden; border-radius: 37px; background: #ebfef6; }
+.status { display: flex; align-items: center; justify-content: space-between; padding: 11px 20px 4px; font-weight: 700; }
+.island { width: 74px; height: 20px; border-radius: 12px; background: #050807; }
+.bar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; }
+.bar b { font-size: 12px; }
+.bar small { padding: 1px 5px; border-radius: 6px; background: #dff2ea; color: #006851; font-size: 8px; font-weight: 800; }
+.view { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 4px 14px; animation: in .4s both; }
+.cap { margin: 0; color: #3e4944; font-weight: 600; }
+.hello { margin: -8px 0 0; font-size: 17px; font-weight: 800; }
+.sub { margin: -4px 0 0; color: #006851; font-weight: 700; }
+.card, .grid div, .plants div, .list li { padding: 9px; border: 1px solid #daece5; border-radius: 13px; background: #fff; }
+.card, .grid div, .plants div, .list span, .cmp span { display: flex; flex-direction: column; }
+.card { gap: 5px; }
+small { color: #6e7a74; font-size: 8.5px; }
+q { font-size: 12px; font-style: italic; font-weight: 600; }
+.mission { display: grid; gap: 3px; padding: 13px; border-radius: 16px; background: linear-gradient(135deg, #006851, #004e3d); color: #fff; }
+.mission small { color: #bcebdc; font-weight: 800; letter-spacing: .1em; }
+.mission b { font-size: 14px; }
+.mission span, .btn { margin-top: 5px; padding: 6px 10px; border-radius: 9px; background: #fff; color: #006851; font-weight: 800; }
+.mission span { width: fit-content; }
+.grid, .plants { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.grid b { color: #006851; font-size: 16px; }
+.plants div { padding: 0 0 8px; overflow: hidden; }
+.plants i { display: grid; place-items: center; height: 46px; margin-bottom: 6px; background: radial-gradient(circle at 30% 25%, #7bb69c, #2f6e5a); color: #fffc; font-size: 20px; }
+.plants .alt { filter: hue-rotate(40deg); }
+.plants b, .plants small { padding: 0 8px; }
+.plants b { font-size: 9px; font-style: italic; }
+.steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.steps i { height: 4px; border-radius: 4px; background: #c0ecdd; }
+.chips, .row, .acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips span, .tag, .acts span { padding: 4px 7px; border: 1px solid #daece5; border-radius: 999px; background: #fff; font-weight: 700; }
+.steps .done, .chips .sel, .acts .ok, .btn { border-color: #006851; background: #006851; color: #fff; }
+.tag { display: inline-flex; align-items: center; gap: 3px; width: fit-content; }
+.live { margin-left: auto; background: #daf4e8; color: #005b47; font-style: normal; }
+.info { color: #1f7a8c; }
+.warn { border-color: #ffddb4; background: #fff4df; color: #9a6700; }
+.btn { margin-top: auto; padding: 10px; text-align: center; }
+.ring { display: grid; justify-items: center; align-content: center; align-self: center; gap: 3px; width: 160px; margin: 6px 0; border: 6px solid #c0ecdd; border-radius: 50%; aspect-ratio: 1; background: #fff; text-align: center; }
+.ring ion-icon { color: #006851; font-size: 28px; }
+.list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.list li, .cmp { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.list ion-icon, .cmp ion-icon { color: #006851; font-size: 18px; }
+.prop { border-color: #c0ecdd; background: #ebfef6; }
+.prop b { color: #005b47; font-size: 14px; }
+.acts span { flex: 1; text-align: center; }
+.acts .no { border-color: #f7d4d2; background: #fdf2f2; color: #b23b37; }
+.hbar { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 6px; }
+.hbar i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #006851, #4fb08c); }
+.tabs { display: flex; justify-content: space-around; margin-top: auto; padding: 10px 8px 16px; border-top: 1px solid #daece5; background: #fff; color: #6e7a74; font-size: 17px; }
+.tabs .act { color: #006851; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .view { animation: none; } }

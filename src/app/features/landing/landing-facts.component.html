@@ -1,0 +1,40 @@
+<div class="ticker">
+  <p class="lp-sr">Exemples d’espèces de la pharmacopée camerounaise : {{ plantList }}.</p>
+  <div class="track" aria-hidden="true">
+    @for (copy of [0, 1]; track copy) {
+      <ul>
+        @for (plant of plants; track plant.latin) {
+          <li><ion-icon name="leaf" /><i>{{ plant.latin }}</i><span>{{ plant.local }}</span></li>
+        }
+      </ul>
+    }
+  </div>
+</div>
+
+<section class="lp-section" aria-labelledby="constat-title">
+  <div class="lp-wrap grid">
+    <div appReveal>
+      <p class="lp-eyebrow">Le constat</p>
+      <h2 class="lp-title" id="constat-title">Des savoirs précieux, <em>des signaux dispersés.</em></h2>
+      <p class="lp-lead">
+        Les plantes médicinales occupent une place importante dans les pratiques de santé au Cameroun. Leurs effets indésirables
+        restent pourtant moins systématiquement documentés que ceux des médicaments conventionnels : l’information est partagée
+        entre tradipraticiens, vendeurs, utilisateurs et publications.
+      </p>
+      <ul class="pains">
+        @for (pain of pains; track pain.icon) {
+          <li><span><ion-icon [name]="pain.icon" aria-hidden="true" /></span>{{ pain.text }}</li>
+        }
+      </ul>
+    </div>
+    <div class="facts">
+      @for (fact of facts; track fact.label; let i = $index) {
+        <article class="fact" [appReveal]="i * 90">
+          <strong><span aria-hidden="true" [appCountUp]="fact.value"></span><span class="lp-sr">{{ fact.value }}</span></strong>
+          <h3>{{ fact.label }}</h3>
+          <p>{{ fact.detail }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>

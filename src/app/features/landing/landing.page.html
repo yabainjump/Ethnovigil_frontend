@@ -1,0 +1,13 @@
+<div class="lp" (scroll)="onScroll($event)">
+  <a class="lp-skip" href="#contenu" (click)="$event.preventDefault(); go('contenu')">Aller au contenu</a>
+  <app-landing-header [authenticated]="authenticated()" [solid]="scrolled()" (navigate)="go($event)" />
+  <main id="contenu" tabindex="-1">
+    <app-landing-hero [authenticated]="authenticated()" (explore)="go('parcours')" />
+    <app-landing-facts />
+    <app-landing-journey />
+    <app-landing-chapters />
+    <app-landing-science />
+    <app-landing-access [authenticated]="authenticated()" />
+  </main>
+  <app-landing-footer [authenticated]="authenticated()" (navigate)="go($event)" />
+</div>

@@ -1,0 +1,41 @@
+<aside class="notice" aria-labelledby="notice-title">
+  <div class="lp-wrap inner">
+    <ion-icon name="information-circle-outline" aria-hidden="true" />
+    <div>
+      <h2 id="notice-title">Notice scientifique et réglementaire</h2>
+      <p>
+        Les données présentées sont des observations ethnopharmacologiques recueillies en milieu traditionnel. Elles n’équivalent pas
+        à une autorisation de mise sur le marché (AMM) ni à un protocole clinique standardisé validé par le ministère de la Santé publique
+        du Cameroun. EthnoVigil est un outil de recherche : il ne pose aucun diagnostic et ne recommande aucun traitement.
+      </p>
+    </div>
+  </div>
+</aside>
+<footer class="footer">
+  <div class="lp-wrap cols">
+    <div class="about">
+      <a class="brand" href="#haut" (click)="go($event, 'haut')">
+        <img src="assets/brand/ethnovigil-mark-128.png" alt="" width="40" height="40" loading="lazy" /><span>EthnoVigil</span>
+      </a>
+      <p class="motto">De l’observation à la connaissance scientifique.</p>
+      <p>Recherche ethnobotanique et phytovigilance des plantes médicinales au Cameroun.</p>
+    </div>
+    <nav aria-label="Pied de page : sections">
+      <h2>Découvrir</h2>
+      @for (section of sections; track section.id) {<a [href]="'#' + section.id" (click)="go($event, section.id)">{{ section.label }}</a>}
+    </nav>
+    <nav aria-label="Pied de page : compte">
+      <h2>Compte</h2>
+      @if (authenticated()) {
+        <a routerLink="/dashboard">Mon espace</a>
+      } @else {
+        <a routerLink="/auth/login">Se connecter</a>
+        <a routerLink="/auth/register">Créer un compte</a>
+      }
+    </nav>
+  </div>
+  <div class="lp-wrap legal">
+    <span>© {{ year }} EthnoVigil</span>
+    <span>Ethnobotanique · Phytovigilance · Cameroun</span>
+  </div>
+</footer>
