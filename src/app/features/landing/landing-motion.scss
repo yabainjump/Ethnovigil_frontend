@@ -1,0 +1,40 @@
+// Motion design partagé par les sections de la page d'accueil (encapsulation désactivée : tout reste préfixé `.lp`).
+// Règles : seuls transform et opacity sont animés en continu, les effets de survol attendent un vrai pointeur et
+// tout mouvement s'efface quand l'utilisateur demande à limiter les animations.
+
+// Reflet qui traverse le bouton principal au survol, sous le texte.
+.lp-btn--primary { position: relative; overflow: hidden; isolation: isolate; }
+.lp-btn--primary::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .3) 50%, transparent 70%); transform: translateX(-110%);
+}
+.lp-btn ion-icon { transition: transform .25s ease; }
+
+// Soulignement tracé sous la partie accentuée des titres, une fois le bloc apparu.
+.lp-title em {
+  background: linear-gradient(rgba(95, 212, 154, .32), rgba(95, 212, 154, .32)) 0 90% / 0 .2em no-repeat;
+  transition: background-size 1.2s .45s cubic-bezier(.2, .8, .2, 1);
+}
+.is-visible .lp-title em, .is-visible.lp-title em { background-size: 100% .2em; }
+
+// Cartes : halo qui suit la souris (`appSpotlight` fournit --mx et --my) et léger soulèvement.
+.lp-spot { position: relative; isolation: isolate; }
+.lp-spot::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; pointer-events: none;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(95, 212, 154, .2), transparent 65%);
+  transition: opacity .4s ease;
+}
+.lp .lp-spot { transition: opacity .8s ease, transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .4s ease; }
+
+@media (hover: hover) {
+  .lp-btn--primary:hover::after { transform: translateX(110%); transition: transform .8s ease; }
+  .lp-btn:hover ion-icon[name='arrow-forward'] { transform: translateX(4px); }
+  .lp-spot:hover::after { opacity: 1; }
+  .lp .lp-spot.is-visible:hover { transform: translateY(-5px); box-shadow: 0 26px 50px -28px rgba(0, 56, 43, .45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn--primary::after { display: none; }
+  .lp-btn ion-icon, .lp-title em, .lp .lp-spot { transition: none; }
+  .lp .lp-spot.is-visible:hover, .lp-btn:hover ion-icon[name='arrow-forward'] { transform: none; }
+}

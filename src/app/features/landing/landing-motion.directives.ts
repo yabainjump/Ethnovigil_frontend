@@ -1,5 +1,5 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
-import { prefersReducedMotion } from './landing.content';
+import { pointerEffectsAllowed, prefersReducedMotion } from './landing.content';
 
 /** Observe l'entrée de l'élément dans la fenêtre ; sans IntersectionObserver, l'effet est appliqué tout de suite. */
 function whenVisible(element: Element, threshold: number, destroyRef: DestroyRef, run: () => void): void {
@@ -62,4 +62,46 @@ export class CountUpDirective {
   }
 
   private show(value: number): void { this.element.textContent = String(value); }
+}
+
+/**
+ * Suit le pointeur au-dessus d'un élément, une lecture par image et sans détection de changements : `move` reçoit la
+ * position relative (0 à 1) et le cadre de l'élément, `leave` est appelé quand le pointeur sort. Sans effet au toucher.
+ */
+export function followPointer(
+  element: HTMLElement, destroyRef: DestroyRef, move: (x: number, y: number, box: DOMRect) => void, leave?: () => void,
+): void {
+  if (!pointerEffectsAllowed()) return;
+  let frame = 0;
+  let last: PointerEvent | null = null;
+  const onMove = (event: PointerEvent) => {
+    last = event;
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      if (!last) return;
+      const box = element.getBoundingClientRect();
+      if (box.width && box.height) move((last.clientX - box.left) / box.width, (last.clientY - box.top) / box.height, box);
+    });
+  };
+  const onLeave = () => { last = null; leave?.(); };
+  element.addEventListener('pointermove', onMove, { passive: true });
+  element.addEventListener('pointerleave', onLeave);
+  destroyRef.onDestroy(() => {
+    element.removeEventListener('pointermove', onMove);
+    element.removeEventListener('pointerleave', onLeave);
+    cancelAnimationFrame(frame);
+  });
+}
+
+/** Halo lumineux qui suit la souris sur une carte. Le style `.lp-spot` vit dans `landing-motion.scss`. */
+@Directive({ selector: '[appSpotlight]', host: { class: 'lp-spot' } })
+export class SpotlightDirective {
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => followPointer(element, destroyRef, (x, y, box) => {
+      element.style.setProperty('--mx', `${Math.round(x * box.width)}px`);
+      element.style.setProperty('--my', `${Math.round(y * box.height)}px`);
+    }));
+  }
 }

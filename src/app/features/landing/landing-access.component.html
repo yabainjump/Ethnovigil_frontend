@@ -7,7 +7,7 @@
     </header>
     <div class="role-grid">
       @for (role of roles; track role.title; let i = $index) {
-        <article class="role" [appReveal]="i * 100">
+        <article class="role" [appReveal]="i * 100" appSpotlight>
           <span class="icon"><ion-icon [name]="role.icon" aria-hidden="true" /></span>
           <h3>{{ role.title }}</h3>
           <p>{{ role.text }}</p>
@@ -27,7 +27,7 @@
       <h2 class="lp-title" id="acces-title">Sur le web comme <em>sur le terrain.</em></h2>
     </header>
     <div class="access-grid">
-      <article class="card web" appReveal>
+      <article class="card web" appReveal appSpotlight>
         <span class="icon"><ion-icon name="desktop-outline" aria-hidden="true" /></span>
         <h3>Application web</h3>
         <p>Rien à installer : EthnoVigil s’ouvre dans un navigateur récent, sur ordinateur comme sur tablette. C’est l’espace naturel de la revue scientifique, des statistiques de l’étude et de l’administration du référentiel.</p>
@@ -40,7 +40,7 @@
           </div>
         }
       </article>
-      <article class="card android" appReveal="120">
+      <article class="card android" appReveal="120" appSpotlight>
         <span class="icon"><ion-icon name="phone-portrait-outline" aria-hidden="true" /></span>
         <h3>Application Android</h3>
         <p>Conçue pour les marchés et la brousse. Les fiches rejoignent l’étude dès que le réseau revient.</p>

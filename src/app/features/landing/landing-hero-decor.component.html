@@ -1,0 +1,14 @@
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+  @for (item of branches; track $index) {
+    <g class="sway" [style.transform-origin]="item.origin">
+      <path class="stem" pathLength="1" [attr.d]="item.stem" />
+      @for (leaf of item.leaves; track $index) {
+        <g [attr.transform]="leaf.transform"><g class="lf" [style.--i]="$index"><path class="leaf" d="M0 0C-.62-.42-.6-1.45 0-2C.6-1.45.62-.42 0 0Z" /><path class="rib" d="M0 0V-1.9" /></g></g>
+      }
+    </g>
+  }
+</svg>
+<span class="glow"></span>
+@for (spore of spores; track spore.left) {
+  <i class="spore" [style.left.%]="spore.left" [style.width.px]="spore.size" [style.animation-duration.s]="spore.duration" [style.animation-delay.s]="spore.delay"></i>
+}

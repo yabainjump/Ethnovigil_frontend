@@ -1,4 +1,4 @@
-<div class="lp" (scroll)="onScroll($event)">
+<div class="lp" #scroller>
   <a class="lp-skip" href="#contenu" (click)="$event.preventDefault(); go('contenu')">Aller au contenu</a>
   <app-landing-header [authenticated]="authenticated()" [solid]="scrolled()" (navigate)="go($event)" />
   <main id="contenu" tabindex="-1">

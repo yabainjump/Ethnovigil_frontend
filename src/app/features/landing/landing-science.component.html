@@ -8,7 +8,7 @@
       </header>
       <div class="principles">
         @for (item of principles; track item.title; let i = $index) {
-          <article class="principle" [appReveal]="i * 80">
+          <article class="principle" [appReveal]="i * 80" appSpotlight>
             <span class="icon"><ion-icon [name]="item.icon" aria-hidden="true" /></span>
             <h3>{{ item.title }}</h3>
             <p>{{ item.text }}</p>
@@ -35,7 +35,10 @@
         @if (proposal(); as found) {
           <div class="line"><small>Terme rapporté · inchangé</small><q>{{ term().trim() }}</q></div>
           <ion-icon class="arrow" name="arrow-down" aria-hidden="true" />
-          <div class="line proposal"><small>Proposition du dictionnaire · {{ reasonLabel(found.reason) }}</small><strong>{{ found.term.label }}</strong></div>
+          <!-- Clé sur le libellé : une nouvelle proposition rejoue son apparition, la frappe dans le champ ne la rejoue pas. -->
+          @for (shown of [found]; track shown.term.label) {
+            <div class="line proposal pop"><small>Proposition du dictionnaire · {{ reasonLabel(shown.reason) }}</small><strong>{{ shown.term.label }}</strong></div>
+          }
           <div class="decide" role="group" aria-label="Décision de l’enquêteur">
             <button type="button" class="ok" [attr.aria-pressed]="decision() === 'accepted'" (click)="decision.set('accepted')">Accepter</button>
             <button type="button" [attr.aria-pressed]="decision() === 'corrected'" (click)="decision.set('corrected')">Corriger</button>

@@ -4,7 +4,7 @@ import { addIcons } from 'ionicons';
 import { analyticsOutline, arrowDown, chatbubbleEllipsesOutline, libraryOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 import { SEED_NORMALIZED_TERMS } from '../../core/normalization/normalized-term-seed';
 import { bestProposal, type DictionaryTerm, type TermProposal } from '../../core/normalization/term-normalization';
-import { RevealDirective } from './landing-motion.directives';
+import { RevealDirective, SpotlightDirective } from './landing-motion.directives';
 import { LANDING_PRINCIPLES, NORMALIZATION_SAMPLES } from './landing.content';
 
 export type DemoDecision = 'accepted' | 'corrected' | 'refused';
@@ -17,7 +17,7 @@ export const DEMO_TERM_MAX_LENGTH = 120;
   selector: 'app-landing-science',
   templateUrl: './landing-science.component.html',
   styleUrl: './landing-science.component.scss',
-  imports: [IonIcon, RevealDirective],
+  imports: [IonIcon, RevealDirective, SpotlightDirective],
 })
 export class LandingScienceComponent {
   readonly principles = LANDING_PRINCIPLES;

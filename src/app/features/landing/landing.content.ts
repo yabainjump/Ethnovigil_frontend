@@ -109,3 +109,9 @@ export function frond(x: number, y: number, angle: number, length: number, size:
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** Effets qui suivent la souris (inclinaison, halo) : pointeur précis seulement, et jamais si les animations sont limitées. */
+export function pointerEffectsAllowed(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(pointer: fine)').matches && !prefersReducedMotion();
+}

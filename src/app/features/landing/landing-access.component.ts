@@ -6,14 +6,14 @@ import {
   arrowForward, cameraOutline, checkmarkCircle, clipboardOutline, cloudOfflineOutline, desktopOutline, keyOutline, lockClosedOutline,
   locationOutline, phonePortraitOutline, ribbonOutline,
 } from 'ionicons/icons';
-import { RevealDirective } from './landing-motion.directives';
+import { RevealDirective, SpotlightDirective } from './landing-motion.directives';
 import { LANDING_ROLES } from './landing.content';
 
 @Component({
   selector: 'app-landing-access',
   templateUrl: './landing-access.component.html',
   styleUrl: './landing-access.component.scss',
-  imports: [RouterLink, IonIcon, RevealDirective],
+  imports: [RouterLink, IonIcon, RevealDirective, SpotlightDirective],
 })
 export class LandingAccessComponent {
   readonly authenticated = input(false);

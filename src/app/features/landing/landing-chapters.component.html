@@ -14,40 +14,38 @@
                   <circle cx="252" cy="46" r="24" fill="#ffe3a8" />
                   <path d="M0 158C60 128 120 140 180 154S282 150 320 134V200H0Z" fill="#c9e8d6" />
                   <path d="M0 180C80 160 160 170 230 182S300 178 320 170V200H0Z" fill="#9fd1b5" />
-                  <path d="M70 182L88 55" class="stem" />
-                  @for (leaf of fieldSprig; track $index) {<path [attr.transform]="leaf.transform" d="M0 0C-.62-.42-.6-1.45 0-2C.6-1.45.62-.42 0 0Z" fill="#2f8a63" />}
+                  <path d="M70 182L88 55" class="stem draw" pathLength="1" />
+                  @for (leaf of fieldSprig; track $index) {<g [attr.transform]="leaf.transform"><path class="lf" [style.--i]="$index" d="M0 0C-.62-.42-.6-1.45 0-2C.6-1.45.62-.42 0 0Z" fill="#2f8a63" /></g>}
                   <rect x="168" y="50" width="76" height="130" rx="13" fill="#0f1e1a" />
                   <rect x="174" y="58" width="64" height="114" rx="8" fill="#ebfef6" />
                   <rect x="181" y="68" width="50" height="16" rx="4" fill="#006851" />
-                  @for (y of [92, 108, 124, 140]; track y) {
-                    <circle [attr.cx]="186" [attr.cy]="y + 4" r="3.5" fill="#5fd49a" /><rect x="194" [attr.y]="y + 1" width="36" height="6" rx="3" fill="#c0ecdd" />
+                  @for (y of [92, 108, 124, 140]; track y; let n = $index) {
+                    <g class="row" [style.--i]="n"><circle [attr.cx]="186" [attr.cy]="y + 4" r="3.5" fill="#5fd49a" /><rect x="194" [attr.y]="y + 1" width="36" height="6" rx="3" fill="#c0ecdd" /></g>
                   }
-                  <path d="M130 34c-9 0-16 7-16 16 0 12 16 28 16 28s16-16 16-28c0-9-7-16-16-16z" fill="#1f7a8c" />
-                  <circle cx="130" cy="50" r="5.5" fill="#fff" />
+                  <g class="pin"><path d="M130 34c-9 0-16 7-16 16 0 12 16 28 16 28s16-16 16-28c0-9-7-16-16-16z" fill="#1f7a8c" /><circle cx="130" cy="50" r="5.5" fill="#fff" /></g>
                 }
                 @case ('herbarium') {
                   <rect x="76" y="22" width="178" height="168" rx="6" fill="rgba(15,30,26,.08)" transform="rotate(-3 165 106)" />
                   <rect x="70" y="16" width="178" height="168" rx="6" fill="#fffdf8" stroke="#e5dccb" transform="rotate(-3 159 100)" />
                   <g transform="rotate(-3 159 100)">
-                    <path d="M128 172L157 58" class="stem" />
-                    @for (leaf of herbariumSprig; track $index) {<path [attr.transform]="leaf.transform" d="M0 0C-.62-.42-.6-1.45 0-2C.6-1.45.62-.42 0 0Z" fill="#3d7a5a" opacity=".9" />}
+                    <path d="M128 172L157 58" class="stem draw" pathLength="1" />
+                    @for (leaf of herbariumSprig; track $index) {<g [attr.transform]="leaf.transform"><path class="lf" [style.--i]="$index" d="M0 0C-.62-.42-.6-1.45 0-2C.6-1.45.62-.42 0 0Z" fill="#3d7a5a" opacity=".9" /></g>}
                     <rect x="170" y="136" width="70" height="40" rx="3" fill="#fff" stroke="#d9cfbd" />
                     <text x="176" y="149" class="latin">Vernonia amygdalina</text>
                     <rect x="176" y="155" width="50" height="3" rx="1.5" fill="#d9cfbd" />
                     <rect x="176" y="163" width="36" height="3" rx="1.5" fill="#d9cfbd" />
-                    <circle cx="212" cy="50" r="19" fill="none" stroke="#b23b37" stroke-dasharray="3 2" opacity=".55" />
-                    <text x="212" y="52" class="stamp">HERBIER</text>
+                    <g class="seal"><circle cx="212" cy="50" r="19" fill="none" stroke="#b23b37" stroke-dasharray="3 2" opacity=".55" /><text x="212" y="52" class="stamp">HERBIER</text></g>
                   </g>
                 }
                 @case ('lab') {
-                  <path d="M110 72L134 86V114L110 128L86 114V86ZM134 86L158 72L183 86V114L158 128L134 114" class="bond" />
-                  <path d="M94 88L108 80M108 120L94 112M128 91V109M160 80L175 88M175 112L160 120" class="bond thin" />
-                  <path d="M183 86L207 72L231 86M207 72V52M86 114L62 128" class="bond" />
-                  <circle cx="207" cy="46" r="8" fill="#d9534f" /><circle cx="231" cy="86" r="7" fill="#1f7a8c" /><circle cx="58" cy="131" r="7" fill="#d9534f" />
+                  <path d="M110 72L134 86V114L110 128L86 114V86ZM134 86L158 72L183 86V114L158 128L134 114" class="bond draw" pathLength="1" />
+                  <path d="M94 88L108 80M108 120L94 112M128 91V109M160 80L175 88M175 112L160 120" class="bond thin draw" pathLength="1" />
+                  <path d="M183 86L207 72L231 86M207 72V52M86 114L62 128" class="bond draw" pathLength="1" />
+                  <circle class="atom" cx="207" cy="46" r="8" fill="#d9534f" /><circle class="atom" cx="231" cy="86" r="7" fill="#1f7a8c" /><circle class="atom" cx="58" cy="131" r="7" fill="#d9534f" />
                   <path d="M246 92v26l-18 36a8 8 0 0 0 7 12h46a8 8 0 0 0 7-12l-18-36V92" fill="#fff" />
                   <path d="M238 146h40l8 14a4 4 0 0 1-3.5 6h-49a4 4 0 0 1-3.5-6z" fill="#9be0bb" />
-                  <path d="M246 92v26l-18 36a8 8 0 0 0 7 12h46a8 8 0 0 0 7-12l-18-36V92M240 92h36" class="flask" />
-                  <circle cx="252" cy="134" r="3" fill="#5fd49a" /><circle cx="262" cy="122" r="2" fill="#5fd49a" />
+                  <path d="M246 92v26l-18 36a8 8 0 0 0 7 12h46a8 8 0 0 0 7-12l-18-36V92M240 92h36" class="flask draw" pathLength="1" />
+                  <circle class="bubble" cx="252" cy="134" r="3" fill="#5fd49a" /><circle class="bubble" cx="262" cy="122" r="2" fill="#5fd49a" />
                 }
               }
             </svg>

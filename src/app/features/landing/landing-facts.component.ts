@@ -2,14 +2,14 @@ import { Component } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { documentTextOutline, gitCompareOutline, leaf, chatbubblesOutline } from 'ionicons/icons';
-import { CountUpDirective, RevealDirective } from './landing-motion.directives';
+import { CountUpDirective, RevealDirective, SpotlightDirective } from './landing-motion.directives';
 import { LANDING_FACTS, LANDING_PLANTS } from './landing.content';
 
 @Component({
   selector: 'app-landing-facts',
   templateUrl: './landing-facts.component.html',
   styleUrl: './landing-facts.component.scss',
-  imports: [IonIcon, RevealDirective, CountUpDirective],
+  imports: [IonIcon, RevealDirective, CountUpDirective, SpotlightDirective],
 })
 export class LandingFactsComponent {
   readonly plants = LANDING_PLANTS;

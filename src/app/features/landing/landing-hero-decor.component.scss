@@ -1,0 +1,28 @@
+:host { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+// Parallaxe au défilement : le décor recule plus lentement que le contenu.
+svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: translate3d(0, calc(var(--y, 0) * .35px), 0); }
+// Les tiges se tracent, les folioles poussent depuis leur base, puis chaque feuille se balance autour de son attache.
+.sway { animation: sway 10s ease-in-out infinite alternate; }
+.sway + .sway { animation-duration: 13s; animation-direction: alternate-reverse; }
+.stem { fill: none; stroke: rgba(155, 224, 187, .16); stroke-width: 2; stroke-dasharray: 1 2; animation: draw 1.8s .15s cubic-bezier(.4, 0, .2, 1) both; }
+.lf { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .9s calc(var(--i) * 80ms + .5s) cubic-bezier(.2, .8, .2, 1.2) both; }
+.sway + .sway .lf { animation-delay: calc(var(--i) * 80ms + .8s); }
+.leaf { fill: rgba(155, 224, 187, .07); stroke: rgba(155, 224, 187, .2); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.rib { fill: none; stroke: rgba(155, 224, 187, .18); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+// Lueur qui suit lentement la souris ; au repos, elle éclaire l'illustration.
+.glow {
+  position: absolute; top: 50%; left: 50%; width: 720px; aspect-ratio: 1; margin: -360px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(95, 212, 154, .16), transparent 62%);
+  transform: translate(calc(var(--px, .2) * 90vw), calc(var(--py, -.2) * 80vh)); transition: transform 1.4s cubic-bezier(.2, .8, .2, 1);
+}
+.spore { position: absolute; bottom: -12px; aspect-ratio: 1; border-radius: 50%; background: #c8f0d9; box-shadow: 0 0 10px 2px rgba(155, 224, 187, .5); opacity: 0; animation: drift 16s linear infinite; }
+@keyframes sway { from { transform: rotate(-1deg); } to { transform: rotate(1.3deg); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes grow { from { opacity: 0; transform: scale(0); } }
+@keyframes drift { 15%, 70% { opacity: .5; } to { transform: translate3d(36px, -105vh, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  svg { transform: none; }
+  .sway, .stem, .lf { animation: none; }
+  .glow { transition: none; }
+  .spore { display: none; }
+}

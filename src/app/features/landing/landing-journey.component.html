@@ -21,8 +21,8 @@
               <h3>{{ item.title }}</h3>
               <p>{{ item.text }}</p>
               <ul>
-                @for (point of item.points; track point) {
-                  <li><ion-icon name="checkmark-circle" aria-hidden="true" />{{ point }}</li>
+                @for (point of item.points; track point; let n = $index) {
+                  <li [style.--i]="n"><ion-icon name="checkmark-circle" aria-hidden="true" />{{ point }}</li>
                 }
               </ul>
             </div>

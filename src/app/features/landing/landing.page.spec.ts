@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { routes } from '../../app.routes';
 import { AuthSessionService, type SessionUser } from '../../core/services/auth-session.service';
 import { LandingScienceComponent } from './landing-science.component';
-import { LANDING_TITLE, LandingPage } from './landing.page';
+import { LANDING_THEME_COLOR, LANDING_TITLE, LandingPage } from './landing.page';
 
 const collector: SessionUser = { id: 'u1', email: null, phoneE164: '+237690000000', displayName: 'Enquêteur', role: 'collector' };
 
@@ -78,12 +78,18 @@ describe('page d’accueil publique', { timeout: 20_000 }, () => {
     expect(menu.hidden).toBe(true);
   });
 
-  it('donne son titre au document le temps de la visite', async () => {
+  it('donne son titre et la couleur de sa barre au document le temps de la visite', async () => {
     const { component } = await render(null);
+    const appColor = Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#ebfef6' });
+    document.head.appendChild(appColor);
+    const themeColor = () => document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content;
     component.ionViewWillEnter();
     expect(document.title).toBe(LANDING_TITLE);
+    expect(themeColor()).toBe(LANDING_THEME_COLOR);
     component.ionViewWillLeave();
     expect(document.title).toBe('EthnoVigil');
+    expect(themeColor()).toBe('#ebfef6');
+    appColor.remove();
   });
 });
 

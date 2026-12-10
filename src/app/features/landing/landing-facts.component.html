@@ -22,14 +22,14 @@
         entre tradipraticiens, vendeurs, utilisateurs et publications.
       </p>
       <ul class="pains">
-        @for (pain of pains; track pain.icon) {
-          <li><span><ion-icon [name]="pain.icon" aria-hidden="true" /></span>{{ pain.text }}</li>
+        @for (pain of pains; track pain.icon; let n = $index) {
+          <li [style.--i]="n"><span><ion-icon [name]="pain.icon" aria-hidden="true" /></span>{{ pain.text }}</li>
         }
       </ul>
     </div>
     <div class="facts">
       @for (fact of facts; track fact.label; let i = $index) {
-        <article class="fact" [appReveal]="i * 90">
+        <article class="fact" [appReveal]="i * 90" appSpotlight>
           <strong><span aria-hidden="true" [appCountUp]="fact.value"></span><span class="lp-sr">{{ fact.value }}</span></strong>
           <h3>{{ fact.label }}</h3>
           <p>{{ fact.detail }}</p>
