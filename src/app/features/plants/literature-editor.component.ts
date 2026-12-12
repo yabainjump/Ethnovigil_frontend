@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular';
 import type { AiExtractionOverview, AiProposedAssertion } from '../../core/models/ai-extraction.model';
@@ -29,7 +30,7 @@ const COMPARABLE = ['adverse_effect', 'toxicity'];
   selector: 'app-literature-editor',
   templateUrl: './literature-editor.component.html',
   styleUrl: './literature-editor.component.scss',
-  imports: [ReactiveFormsModule, FieldLabelComponent, IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, FieldLabelComponent, IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea],
 })
 export class LiteratureEditorComponent {
   readonly plant = input.required<BotanicalSpeciesDetail>();
@@ -43,6 +44,8 @@ export class LiteratureEditorComponent {
   readonly error = signal('');
   readonly message = signal('');
   readonly reviewNote = new FormControl('', { nonNullable: true });
+  /** Droits sous lesquels le réviseur conserve le résumé qu'il recopie (ADR-0034). */
+  readonly abstractRights = new FormControl('', { nonNullable: true });
   readonly form = new FormGroup({
     category: new FormControl('adverse_effect', { nonNullable: true }), evidenceNature: new FormControl('clinical', { nonNullable: true }),
     statement: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(5000)] }),
@@ -70,6 +73,21 @@ export class LiteratureEditorComponent {
 
   modelNote(proposal: AiProposedAssertion): string { return modelNote(proposal); }
   runNote(): string { return extractionNote(this.lastRun()); }
+
+  /** Le résumé déjà saisi pour une source, pour le pré-remplir et pour dire si l'extraction est possible. */
+  abstractOf(source: Record<string, unknown>): string { return this.text(source, 'authorized_abstract'); }
+
+  extractable(source: Record<string, unknown>): boolean { return this.abstractOf(source).trim().length >= 200; }
+
+  async saveAbstract(sourceId: string, value: string): Promise<void> {
+    const abstract = value.trim();
+    if (abstract && abstract.length < 200) {
+      this.error.set('Un résumé de moins de 200 caractères ne permet pas d’extraction. Laissez le champ vide pour l’effacer.');
+      return;
+    }
+    await this.run(() => this.literature.setAbstract(sourceId, abstract, abstract ? this.abstractRights.value.trim() || undefined : undefined),
+      abstract ? 'Résumé enregistré : cette référence peut maintenant servir à l’aide documentaire.' : 'Résumé effacé.');
+  }
 
   async extractFrom(sourceId: string): Promise<void> {
     await this.run(() => this.extraction.start(this.plant().id, sourceId),

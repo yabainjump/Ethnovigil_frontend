@@ -21,3 +21,9 @@ ion-item { --background: var(--ion-color-mint-light); --border-radius: 12px; mar
 .model-note { color: #714d18; font-weight: 600; }
 .row blockquote { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: var(--ion-color-warning-surface, #fef6ec); font-size: .82rem; }
 .row blockquote cite { display: block; margin-top: 4px; color: var(--ion-color-medium); font-size: .76rem; font-style: normal; }
+
+/* J10 : saisie du résumé autorisé, repliée pour ne pas alourdir la revue des références. */
+.abstract { margin: 6px 0 0; }
+.abstract summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ion-color-primary); font-weight: 700; font-size: .82rem; }
+.abstract textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--app-border); border-radius: 10px; font: inherit; font-size: .84rem; resize: vertical; }
+.abstract ion-button { min-height: 44px; }

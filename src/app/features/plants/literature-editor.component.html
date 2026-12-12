@@ -7,7 +7,8 @@
   @for (source of pendingSources(); track text(source, 'id')) {
     <article class="row"><a [href]="text(source, 'official_url')" target="_blank" rel="noopener">{{ text(source, 'title') }}</a>
       <small>{{ text(source, 'container_title') }} · {{ text(source, 'publication_year') || 'année inconnue' }}</small>
-      <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewSource(text(source, 'id'), 'accepted')">Accepter</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewSource(text(source, 'id'), 'rejected')">Rejeter</ion-button></span></article>
+      <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewSource(text(source, 'id'), 'accepted')">Accepter</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewSource(text(source, 'id'), 'rejected')">Rejeter</ion-button></span>
+      <ng-container *ngTemplateOutlet="abstractEditor; context: { $implicit: source }" /></article>
   } @empty { <p class="muted">Aucune référence en attente.</p> }
 
   <h3>Ajouter une affirmation</h3>
@@ -31,11 +32,17 @@
     @if (help.available && acceptedSources().length) {
       <h3>Aide documentaire</h3>
       <p class="muted">Un modèle de langage relit le résumé autorisé d’une référence et <strong>propose</strong> des affirmations, au plus {{ help.maxProposals }}. Il ne décide de rien : chaque proposition arrive dans la file ci-dessous, avec le passage qu’elle cite, et c’est vous qui validez ou rejetez. Une proposition dont le passage ne se retrouve pas dans le résumé est écartée avant de vous parvenir.</p>
-      <div class="assist">
-        @for (source of acceptedSources(); track text(source, 'id')) {
-          <ion-button size="small" fill="outline" [disabled]="busy()" (click)="extractFrom(text(source, 'id'))">Proposer à partir de « {{ text(source, 'title') }} »</ion-button>
-        }
-      </div>
+      @for (source of acceptedSources(); track text(source, 'id')) {
+        <article class="row">
+          <strong>{{ text(source, 'title') }}</strong>
+          @if (extractable(source)) {
+            <span class="actions"><ion-button size="small" fill="outline" [disabled]="busy()" (click)="extractFrom(text(source, 'id'))">Proposer des affirmations</ion-button></span>
+          } @else {
+            <small class="caution">Sans résumé autorisé, cette référence ne peut pas être lue par le modèle. Recopiez-le ci-dessous.</small>
+          }
+          <ng-container *ngTemplateOutlet="abstractEditor; context: { $implicit: source }" />
+        </article>
+      }
       @if (runNote(); as note) { <p class="muted">{{ note }}</p> }
     }
   }
@@ -49,6 +56,16 @@
       }
       <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'accepted')">Valider</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'rejected')">Rejeter</ion-button></span></article>
   } @empty { <p class="muted">Aucune affirmation en attente.</p> }
+
+  <ng-template #abstractEditor let-source>
+    <details class="abstract">
+      <summary>Résumé autorisé {{ abstractOf(source) ? '(' + abstractOf(source).length + ' caractères)' : '— non renseigné' }}</summary>
+      <p class="muted">Recopiez ici le résumé de l’article, si les droits de la référence vous permettent de le conserver. C’est le seul texte que l’aide documentaire lit : aucun import ne le remplit, et le texte intégral n’est jamais déposé. Laissez le champ vide pour effacer le résumé.</p>
+      <textarea rows="6" [value]="abstractOf(source)" #abstractField></textarea>
+      <app-field-label label="Droits sous lesquels vous le conservez (facultatif)"><ion-input [formControl]="abstractRights" fill="outline" maxlength="500" /></app-field-label>
+      <ion-button size="small" [disabled]="busy()" (click)="saveAbstract(text(source, 'id'), abstractField.value)">Enregistrer le résumé</ion-button>
+    </details>
+  </ng-template>
 
   @if (message()) { <p class="success" aria-live="polite">{{ message() }}</p> }
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }

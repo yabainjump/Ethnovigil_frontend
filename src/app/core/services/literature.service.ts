@@ -38,6 +38,14 @@ export class LiteratureService {
   reviewSource(sourceId: string, status: 'accepted' | 'rejected', note: string) {
     return firstValueFrom(this.http.patch(this.url(`species/sources/${sourceId}/review`), { status, note }, this.options).pipe(timeout(10_000)));
   }
+  /**
+   * J10 (ADR-0034) : le résumé autorisé d'une source, saisi par un réviseur. Aucun import ne le remplit, et
+   * l'aide documentaire ne lit rien d'autre. Un résumé vide efface le champ.
+   */
+  setAbstract(sourceId: string, abstract: string, rights?: string) {
+    return firstValueFrom(this.http.put<{ id: string; length: number }>(
+      this.url(`species/sources/${sourceId}/abstract`), { abstract, rights }, this.options).pipe(timeout(15_000)));
+  }
   createAssertion(speciesId: string, input: AssertionInput) {
     return firstValueFrom(this.http.post<{ id: string; status: string }>(this.url(`species/${speciesId}/assertions`), input, this.options).pipe(timeout(10_000)));
   }
