@@ -35,6 +35,7 @@ import {
   type ProfileInput,
 } from '../../core/services/auth-session.service';
 import { ScienceApiService } from '../../core/services/science-api.service';
+import { photoUploadMessage } from './profile-photo-labels';
 
 @Component({
   selector: 'app-profile-edit',
@@ -178,7 +179,11 @@ export class ProfileEditPage {
   }
 
   async selectPhoto(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Sans cette remise à zéro, resélectionner le même fichier après un échec ne
+    // déclenche plus l'événement « change » et l'écran paraît figé.
+    input.value = '';
     if (!file) return;
     if (
       !['image/jpeg', 'image/png'].includes(file.type) ||
@@ -193,8 +198,8 @@ export class ProfileEditPage {
       await this.auth.uploadProfilePhoto(file);
       this.setPreview(URL.createObjectURL(file));
       this.message.set('Photo de profil mise à jour.');
-    } catch {
-      this.error.set('La photo n’a pas pu être envoyée.');
+    } catch (error) {
+      this.error.set(photoUploadMessage(error));
     } finally {
       this.saving.set(false);
     }
