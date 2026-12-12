@@ -32,6 +32,7 @@
     @if (help.available && acceptedSources().length) {
       <h3>Aide documentaire</h3>
       <p class="muted">Un modèle de langage relit le résumé autorisé d’une référence et <strong>propose</strong> des affirmations, au plus {{ help.maxProposals }}. Il ne décide de rien : chaque proposition arrive dans la file ci-dessous, avec le passage qu’elle cite, et c’est vous qui validez ou rejetez. Une proposition dont le passage ne se retrouve pas dans le résumé est écartée avant de vous parvenir.</p>
+      <p class="muted">Vos demandes assistées : {{ help.quota.active }}/{{ help.quota.maxActivePerUser }} en cours · {{ help.quota.daily }}/{{ help.quota.maxDailyPerUser }} sur 24 h. Aide documentaire et synthèse par plante partagent cette même borne : les deux fonctions sont comptées ensemble.</p>
       @for (source of acceptedSources(); track text(source, 'id')) {
         <article class="row">
           <strong>{{ text(source, 'title') }}</strong>
@@ -59,10 +60,13 @@
 
   <h3>Synthèse par plante</h3>
   <p class="muted">Un modèle organise en trois sections les affirmations que vous avez déjà validées pour cette plante. Il n’ajoute aucun fait : chaque section doit citer un énoncé validé, sans quoi le serveur l’écarte. Rien n’entre dans un rapport avant votre décision.</p>
-  @if (synthesisBlocker(); as blocker) {
-    <p class="caution">{{ blocker }}</p>
-  } @else {
-    <span class="actions"><ion-button size="small" fill="outline" [disabled]="busy()" (click)="startSynthesis()">Proposer une synthèse</ion-button></span>
+  <!-- Tant que l'aperçu n'a pas chargé, ni bouton ni empêchement : proposer l'action promettrait ce qu'on ignore. -->
+  @if (synthesis()) {
+    @if (synthesisBlocker(); as blocker) {
+      <p class="caution">{{ blocker }}</p>
+    } @else {
+      <span class="actions"><ion-button size="small" fill="outline" [disabled]="busy()" (click)="startSynthesis()">Proposer une synthèse</ion-button></span>
+    }
   }
   @if (synthesisNote(); as note) { <p class="muted">{{ note }}</p> }
   @if (synthesisToReview(); as run) {

@@ -19,6 +19,9 @@ ion-item { --background: var(--ion-color-mint-light); --border-radius: 12px; mar
 .assist ion-button { min-height: 44px; max-width: 100%; }
 .row.proposed { border-left: 3px solid var(--ion-color-warning-shade, #b4820a); padding-left: 10px; }
 .model-note { color: #714d18; font-weight: 600; }
+/* Une mise en garde se lit en ambre, comme dans les autres panneaux. Le second sélecteur est nécessaire : sans lui,
+   `.row small` (ligne 4) l'emporterait sur `.caution` seule pour les mises en garde placées dans une ligne. */
+.caution, .row small.caution { color: #714d18; font-weight: 600; font-size: .86rem; }
 .row blockquote { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: var(--ion-color-warning-surface, #fef6ec); font-size: .82rem; }
 .row blockquote cite { display: block; margin-top: 4px; color: var(--ion-color-medium); font-size: .76rem; font-style: normal; }
 

@@ -16,8 +16,9 @@ const SCOPES = [
 
 /**
  * Calcul (ADR-0032) : analyses et lots de prédictions encore ouverts ou en échec récent, les paquets du catalogue
- * téléchargés par les téléphones, puis les quotas d'analyses de l'application (ADR-0022, point 8). Ces quotas sont
- * ceux d'EthnoVigil et ne concernent aucun fournisseur d'IA.
+ * téléchargés par les téléphones, puis deux jeux de quotas distincts : les analyses de l'application
+ * (ADR-0022, point 8), qui ne concernent aucun fournisseur d'IA, et l'aide documentaire (ADR-0034, point 9), qui
+ * borne la dépense chez ce fournisseur en comptant extractions et synthèses ensemble.
  */
 @Component({
   selector: 'app-tranquil-compute',
@@ -168,6 +169,26 @@ const SCOPES = [
         <button type="button" class="console-button primary" [disabled]="busy()" (click)="saveQuotas()">Enregistrer</button>
         @if (saved()) { <span class="muted">Enregistré.</span> }
       </div>
+
+      <h2>Quotas d'aide documentaire</h2>
+      <p class="muted">
+        Nombre de demandes d'aide documentaire qu'un même utilisateur peut adresser au fournisseur d'IA. Extractions
+        d'articles et synthèses par plante sont comptées ensemble : ces limites bornent la dépense chez le
+        fournisseur, et non un type d'appel. Elles ne sont pas les quotas d'analyses ci-dessus, qui protègent le
+        serveur de calcul.
+      </p>
+      <div class="console-filters">
+        <span class="field-pair">
+          <label for="ai-quota-active">Demandes d'IA simultanées</label>
+          <input id="ai-quota-active" class="console-field" type="number" min="1" max="20" [(ngModel)]="aiMaxActive" [disabled]="busy()">
+        </span>
+        <span class="field-pair">
+          <label for="ai-quota-daily">Demandes d'IA par 24 heures</label>
+          <input id="ai-quota-daily" class="console-field" type="number" min="1" max="500" [(ngModel)]="aiMaxDaily" [disabled]="busy()">
+        </span>
+        <button type="button" class="console-button primary" [disabled]="busy()" (click)="saveAiQuotas()">Enregistrer</button>
+        @if (aiSaved()) { <span class="muted">Enregistré.</span> }
+      </div>
     </section>
 
     <app-console-confirm />
@@ -182,8 +203,11 @@ export class TranquilComputeComponent {
   readonly error = signal('');
   readonly busy = signal(false);
   readonly saved = signal(false);
+  readonly aiSaved = signal(false);
   maxActive = 1;
   maxDaily = 10;
+  aiMaxActive = 1;
+  aiMaxDaily = 20;
   name = '';
   slug = '';
   scope: 'region' | 'family' | 'custom' = 'region';
@@ -248,7 +272,7 @@ export class TranquilComputeComponent {
   constructor() { void this.load(); }
 
   async saveQuotas(): Promise<void> {
-    this.busy.set(true); this.error.set(''); this.saved.set(false);
+    this.busy.set(true); this.error.set(''); this.saved.set(false); this.aiSaved.set(false);
     try {
       const saved = await this.api.updateQuotas({ maxActivePerUser: this.maxActive, maxDailyPerUser: this.maxDaily });
       this.maxActive = saved.maxActivePerUser; this.maxDaily = saved.maxDailyPerUser;
@@ -260,16 +284,35 @@ export class TranquilComputeComponent {
     }
   }
 
+  /**
+   * Les bornes de l'aide documentaire s'enregistrent seules : les deux blocs se ressemblent, mais écrivent sur des
+   * réglages distincts, et un administrateur qui change l'un ne doit pas réécrire l'autre.
+   */
+  async saveAiQuotas(): Promise<void> {
+    this.busy.set(true); this.error.set(''); this.saved.set(false); this.aiSaved.set(false);
+    try {
+      const saved = await this.api.updateAiQuotas({ maxActivePerUser: this.aiMaxActive, maxDailyPerUser: this.aiMaxDaily });
+      this.aiMaxActive = saved.maxActivePerUser; this.aiMaxDaily = saved.maxDailyPerUser;
+      this.aiSaved.set(true);
+    } catch {
+      this.error.set('Enregistrement impossible : vérifiez les valeurs et la connexion au serveur.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private async load(): Promise<void> {
     try {
-      const [compute, quotas, packages] = await Promise.all([
-        this.api.compute(), this.api.quotas(), this.api.catalogPackages(),
+      const [compute, quotas, aiQuotas, packages] = await Promise.all([
+        this.api.compute(), this.api.quotas(), this.api.aiQuotas(), this.api.catalogPackages(),
       ]);
       this.analyses.set(compute.analyses);
       this.submissions.set(compute.submissions);
       this.packages.set(packages);
       this.maxActive = quotas.maxActivePerUser;
       this.maxDaily = quotas.maxDailyPerUser;
+      this.aiMaxActive = aiQuotas.maxActivePerUser;
+      this.aiMaxDaily = aiQuotas.maxDailyPerUser;
     } catch {
       this.error.set('Données indisponibles : vérifiez la connexion au serveur.');
     }

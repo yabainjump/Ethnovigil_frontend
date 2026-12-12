@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import type {
-  AccountPage, AnalysisQuotas, AuditPage, CatalogPackageInput, CatalogPackageSummary,
+  AccountPage, AiAssistanceQuotas, AnalysisQuotas, AuditPage, CatalogPackageInput, CatalogPackageSummary,
   ComputeAnalysis, ComputeSubmission, ManagedRole, RejectedOperation, ReviewQueue,
   SyncConflict, TranquilOverview,
 } from '../models/tranquil.model';
@@ -74,6 +74,9 @@ export class TranquilApiService {
 
   quotas(): Promise<AnalysisQuotas> { return this.get<AnalysisQuotas>('/insilico/settings'); }
 
+  /** Quotas de l'aide documentaire (ADR-0034, point 9) : d'autres réglages que ceux des analyses in silico. */
+  aiQuotas(): Promise<AiAssistanceQuotas> { return this.get<AiAssistanceQuotas>('/ai/settings'); }
+
   /**
    * La liste des paquets reste sur sa route d'origine, lisible par tout compte connecté ; seules la création et la
    * publication ont déménagé sous la console (ADR-0032, point 5).
@@ -92,4 +95,6 @@ export class TranquilApiService {
   }
 
   updateQuotas(input: AnalysisQuotas): Promise<AnalysisQuotas> { return this.patch<AnalysisQuotas>('/insilico/settings', input); }
+
+  updateAiQuotas(input: AiAssistanceQuotas): Promise<AiAssistanceQuotas> { return this.patch<AiAssistanceQuotas>('/ai/settings', input); }
 }

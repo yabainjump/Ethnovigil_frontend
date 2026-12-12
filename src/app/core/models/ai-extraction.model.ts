@@ -46,6 +46,11 @@ export interface AiExtractionOverview {
   available: boolean;
   maxProposals: number;
   maxAbstractChars: number;
+  /**
+   * Point 9 de l'ADR-0034 : la borne par utilisateur, telle que le serveur la compte. Extractions et synthèses
+   * partagent ces mêmes compteurs — ce quota est donc celui de toute la couche d'aide, pas celui de l'extraction seule.
+   */
+  quota: { maxActivePerUser: number; maxDailyPerUser: number; active: number; daily: number };
   runs: AiExtractionRun[];
   pending: AiProposedAssertion[];
 }

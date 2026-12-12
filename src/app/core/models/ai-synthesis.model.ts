@@ -68,6 +68,11 @@ export interface AiSynthesisOverview {
   available: boolean;
   maxAssertions: number;
   minAssertions: number;
+  /**
+   * Point 9 de l'ADR-0034 : la même borne par utilisateur que l'aide documentaire, et les mêmes compteurs — une
+   * extraction demandée réduit ce qui reste pour une synthèse, et l'inverse.
+   */
+  quota: { maxActivePerUser: number; maxDailyPerUser: number; active: number; daily: number };
   runs: AiSynthesisRun[];
   current: AiSynthesisCurrent | null;
 }

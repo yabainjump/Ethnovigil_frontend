@@ -68,6 +68,30 @@ export function synthesisBlocker(available: boolean, acceptedAssertions: number,
   return '';
 }
 
+/**
+ * Ce qu'un réviseur lit quand le serveur refuse une action d'aide documentaire ou de synthèse.
+ *
+ * Deux refus reprennent le message du serveur plutôt qu'un texte figé, parce que lui seul sait de quoi il parle :
+ * le quota (429), qui nomme la borne atteinte — annoncer un problème de connexion serait faux et ferait chercher la
+ * panne au mauvais endroit —, et le conflit (409), qui vient soit d'une extraction déjà en cours pour une
+ * référence, soit d'une synthèse déjà en cours pour la plante. Le statut est lu par typage structurel, pour que ces
+ * messages se testent sans monter la couche HTTP d'Angular.
+ */
+export function assistanceErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === 'note') return 'Indiquez un motif de décision (3 caractères au moins).';
+  const failure = (error ?? {}) as { status?: unknown; error?: { message?: unknown } };
+  switch (typeof failure.status === 'number' ? failure.status : 0) {
+    case 403: return 'Action réservée aux réviseurs et à l’administrateur.';
+    case 409: return typeof failure.error?.message === 'string' ? failure.error.message
+      : 'Une demande est déjà en cours pour cette plante ou cette référence.';
+    case 429: return typeof failure.error?.message === 'string' ? failure.error.message
+      : 'Limite de demandes assistées simultanées atteinte : attendez la fin des demandes en cours.';
+    case 503: return 'L’aide documentaire n’est pas configurée sur ce serveur.';
+    case 400: return 'Saisie refusée : références acceptées, résumé autorisé et terme du dictionnaire requis.';
+    default: return 'Action impossible : vérifiez la connexion au serveur.';
+  }
+}
+
 function frenchDate(value: string | null): string {
   if (!value) return '';
   const date = new Date(value);

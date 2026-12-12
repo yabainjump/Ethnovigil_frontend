@@ -95,6 +95,17 @@ export interface AnalysisQuotas {
   maxDailyPerUser: number;
 }
 
+/**
+ * Quotas de l'aide documentaire (ADR-0034, point 9). Extractions documentaires et synthèses sont comptées
+ * ensemble : ce qu'il faut borner est la dépense chez le fournisseur d'IA, non le type d'appel. Ces bornes vivent
+ * dans la même table de réglages que les quotas d'analyses, sur d'autres colonnes, et ne les remplacent pas : une
+ * analyse in silico dépense du CPU, un appel d'IA dépense de l'argent.
+ */
+export interface AiAssistanceQuotas {
+  maxActivePerUser: number;
+  maxDailyPerUser: number;
+}
+
 /** Paquet du catalogue téléchargé par les téléphones pour la consultation hors ligne (ADR-0023). */
 export interface CatalogPackageSummary {
   id: string;

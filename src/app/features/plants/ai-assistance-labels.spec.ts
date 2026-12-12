@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AiExtractionRun, AiProposedAssertion } from '../../core/models/ai-extraction.model';
 import type { AiSynthesisRun } from '../../core/models/ai-synthesis.model';
-import { coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
+import { assistanceErrorMessage, coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
 
 /**
  * Aide documentaire (ADR-0034). Ce que ces tests gardent : une affirmation écrite par un modèle ne se confond
@@ -125,5 +125,46 @@ describe('compte rendu d’une synthèse par plante', () => {
     expect(synthesisBlocker(false, 10, 3)).toMatch(/n’est pas configurée/);
     expect(synthesisBlocker(true, 2, 3)).toContain('il en faut au moins 3, et cette plante en compte 2');
     expect(synthesisBlocker(true, 3, 3)).toBe('');
+  });
+});
+
+/**
+ * Refus du serveur (point 9 de l'ADR-0034). Ce que ces tests gardent : un quota atteint se dit comme tel, avec la
+ * borne que le serveur nomme, et jamais comme une panne de connexion — le réviseur chercherait au mauvais endroit.
+ * Le statut est fourni par typage structurel, comme le fait l'écran : construire un HttpErrorResponse ici tirerait
+ * la couche HTTP d'Angular dans la spec.
+ */
+describe('message d’un refus de l’aide documentaire', () => {
+  it('reprend la borne nommée par le serveur quand le quota est atteint', () => {
+    expect(assistanceErrorMessage({ status: 429, error: { message: 'Limite de 2 demande(s) d’aide documentaire simultanée(s) atteinte.' } }))
+      .toBe('Limite de 2 demande(s) d’aide documentaire simultanée(s) atteinte.');
+  });
+
+  it('ne présente jamais un quota atteint comme un problème de connexion', () => {
+    expect(assistanceErrorMessage({ status: 429, error: null })).not.toMatch(/connexion/);
+    expect(assistanceErrorMessage({ status: 429, error: { message: 42 } })).toContain('simultanées atteinte');
+  });
+
+  it('dit laquelle des deux demandes est déjà en cours, puisque le serveur le sait', () => {
+    // Le même 409 vient d'une extraction en cours pour une référence ou d'une synthèse en cours pour la plante.
+    expect(assistanceErrorMessage({ status: 409, error: { message: 'Une synthèse est déjà en cours pour cette plante' } }))
+      .toBe('Une synthèse est déjà en cours pour cette plante');
+    expect(assistanceErrorMessage({ status: 409, error: { message: 'Une extraction est déjà en cours pour cette source' } }))
+      .toBe('Une extraction est déjà en cours pour cette source');
+    expect(assistanceErrorMessage({ status: 409 })).toContain('plante ou cette référence');
+  });
+
+  it('garde les refus déjà traités, et le motif de décision manquant', () => {
+    expect(assistanceErrorMessage({ status: 403 })).toContain('réservée aux réviseurs');
+    expect(assistanceErrorMessage({ status: 409 })).toContain('déjà en cours');
+    expect(assistanceErrorMessage({ status: 503 })).toContain('n’est pas configurée');
+    expect(assistanceErrorMessage({ status: 400 })).toContain('Saisie refusée');
+    expect(assistanceErrorMessage(new Error('note'))).toContain('motif de décision');
+  });
+
+  it('retombe sur la connexion pour ce qu’il ne sait pas nommer', () => {
+    expect(assistanceErrorMessage(new Error('offline'))).toContain('connexion');
+    expect(assistanceErrorMessage({ status: 500 })).toContain('connexion');
+    expect(assistanceErrorMessage(null)).toContain('connexion');
   });
 });

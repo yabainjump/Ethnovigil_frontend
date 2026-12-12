@@ -1,5 +1,4 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular';
@@ -8,7 +7,7 @@ import { SYNTHESIS_SECTION_TITLES, type AiSynthesisOverview, type AiSynthesisRun
 import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
 import { AiExtractionService } from '../../core/services/ai-extraction.service';
 import { AiSynthesisService } from '../../core/services/ai-synthesis.service';
-import { coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
+import { assistanceErrorMessage, coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
 import { LiteratureService } from '../../core/services/literature.service';
 import { TermDictionaryService } from '../../core/services/term-dictionary.service';
 import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
@@ -174,13 +173,6 @@ export class LiteratureEditorComponent {
   private async run(work: () => Promise<unknown>, success: string): Promise<void> {
     this.busy.set(true); this.error.set(''); this.message.set('');
     try { await work(); this.message.set(success); this.changed.emit(); }
-    catch (error) {
-      this.error.set(error instanceof Error && error.message === 'note' ? 'Indiquez un motif de décision (3 caractères au moins).'
-        : error instanceof HttpErrorResponse && error.status === 403 ? 'Action réservée aux réviseurs et à l’administrateur.'
-          : error instanceof HttpErrorResponse && error.status === 409 ? 'Une extraction est déjà en cours pour cette référence.'
-            : error instanceof HttpErrorResponse && error.status === 503 ? 'L’aide documentaire n’est pas configurée sur ce serveur.'
-              : error instanceof HttpErrorResponse && error.status === 400 ? 'Saisie refusée : références acceptées, résumé autorisé et terme du dictionnaire requis.'
-                : 'Action impossible : vérifiez la connexion au serveur.');
-    } finally { this.busy.set(false); }
+    catch (error) { this.error.set(assistanceErrorMessage(error)); } finally { this.busy.set(false); }
   }
 }
