@@ -57,6 +57,40 @@
       <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'accepted')">Valider</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'rejected')">Rejeter</ion-button></span></article>
   } @empty { <p class="muted">Aucune affirmation en attente.</p> }
 
+  <h3>Synthèse par plante</h3>
+  <p class="muted">Un modèle organise en trois sections les affirmations que vous avez déjà validées pour cette plante. Il n’ajoute aucun fait : chaque section doit citer un énoncé validé, sans quoi le serveur l’écarte. Rien n’entre dans un rapport avant votre décision.</p>
+  @if (synthesisBlocker(); as blocker) {
+    <p class="caution">{{ blocker }}</p>
+  } @else {
+    <span class="actions"><ion-button size="small" fill="outline" [disabled]="busy()" (click)="startSynthesis()">Proposer une synthèse</ion-button></span>
+  }
+  @if (synthesisNote(); as note) { <p class="muted">{{ note }}</p> }
+  @if (synthesisToReview(); as run) {
+    <article class="row proposed">
+      <small class="model-note">Proposé par un modèle de langage ({{ run.modelVersion || run.model }}) · à vérifier avant d’entrer dans un rapport</small>
+      @for (section of run.sections; track section.section) {
+        <strong>{{ sectionTitle(section.section) }}</strong>
+        <p>{{ section.text }}</p>
+        @for (passage of section.quotedPassages; track passage) {
+          <blockquote>« {{ passage }} »<cite>énoncé validé</cite></blockquote>
+        }
+      } @empty { <small class="caution">Aucune section retenue : rien ne citait un énoncé validé.</small> }
+      @if (coverageNote(); as gaps) { <small class="caution">{{ gaps }}</small> }
+      @if (run.sections.length) {
+        <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="decideSynthesis(run.id, 'accepted')">Accepter la synthèse</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="decideSynthesis(run.id, 'rejected')">Rejeter</ion-button></span>
+      }
+    </article>
+  }
+  @if (synthesis()?.current; as current) {
+    <details class="abstract">
+      <summary>Synthèse en vigueur, que le prochain rapport figera ({{ current.sections.length }} section{{ current.sections.length > 1 ? 's' : '' }})</summary>
+      @for (section of current.sections; track section.section) {
+        <strong>{{ section.title }}</strong>
+        <p>{{ section.text }}</p>
+      }
+    </details>
+  }
+
   <ng-template #abstractEditor let-source>
     <details class="abstract">
       <summary>Résumé autorisé {{ abstractOf(source) ? '(' + abstractOf(source).length + ' caractères)' : '— non renseigné' }}</summary>

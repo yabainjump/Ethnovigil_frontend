@@ -1,4 +1,5 @@
 import type { AiExtractionRun, AiProposedAssertion } from '../../core/models/ai-extraction.model';
+import type { AiSynthesisCoverage, AiSynthesisRun } from '../../core/models/ai-synthesis.model';
 
 /**
  * J10 (ADR-0034) : ce qu'un réviseur lit au-dessus d'une affirmation écrite par un modèle. Le modèle et la date y
@@ -17,4 +18,58 @@ export function extractionNote(run: AiExtractionRun | null): string {
   const discarded = run.discardedCount
     ? `, ${run.discardedCount} écartée${run.discardedCount > 1 ? 's' : ''} faute de passage retrouvé` : '';
   return `Dernière extraction : ${run.proposedCount} proposition${run.proposedCount > 1 ? 's' : ''}${discarded}.`;
+}
+
+/** Les neuf catégories du schéma, en français, pour nommer ce qu'une synthèse ne couvre pas. */
+const CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  adverse_effect: 'effet indésirable', toxicity: 'toxicité', interaction: 'interaction',
+  contraindication: 'contre-indication', risk_population: 'population à risque', traditional_use: 'usage traditionnel',
+  therapeutic_indication: 'indication thérapeutique', preparation: 'préparation', administration: 'administration',
+};
+
+/**
+ * Compte rendu de la dernière synthèse. Une synthèse acceptée dit depuis quand elle l'est, parce que c'est elle
+ * que le prochain rapport figera (point 14 de l'ADR-0034).
+ */
+export function synthesisNote(run: AiSynthesisRun | null): string {
+  if (!run) return '';
+  if (run.status === 'pending' || run.status === 'running') return 'Synthèse en cours : rechargez la fiche dans un instant.';
+  if (run.status === 'failed') return run.safeMessage || 'La dernière synthèse a échoué.';
+  if (!run.sections.length) {
+    return run.discardedCount
+      ? 'La dernière synthèse n’a rien retenu : aucune section ne citait un énoncé validé.'
+      : 'La dernière synthèse n’a produit aucune section.';
+  }
+  const sections = `${run.sections.length} section${run.sections.length > 1 ? 's' : ''}`;
+  const discarded = run.discardedCount
+    ? `, ${run.discardedCount} écartée${run.discardedCount > 1 ? 's' : ''} faute de passage retrouvé` : '';
+  const origin = `à partir de ${run.assertionCount} affirmation${run.assertionCount > 1 ? 's' : ''} validée${run.assertionCount > 1 ? 's' : ''}`;
+  if (run.reviewStatus === 'accepted') {
+    const date = frenchDate(run.reviewedAt);
+    return `Synthèse acceptée${date ? ` le ${date}` : ''} : ${sections}, ${origin}. Le prochain rapport produit la contiendra.`;
+  }
+  if (run.reviewStatus === 'rejected') return `Synthèse rejetée : ${sections}${discarded}. Relancez-la si les affirmations ont changé.`;
+  return `Synthèse à relire : ${sections}${discarded}, ${origin}. Elle n’entrera dans aucun rapport avant d’être acceptée.`;
+}
+
+/** Ce que la synthèse ne peut pas dire, faute d'affirmation validée. Une absence se nomme, elle ne se devine pas. */
+export function coverageNote(coverage: AiSynthesisCoverage | null | undefined): string {
+  if (!coverage?.missing?.length) return '';
+  const labels = coverage.missing.map((category) => CATEGORY_LABELS[category] ?? category);
+  return `Aucune affirmation validée dans ${labels.length} catégorie${labels.length > 1 ? 's' : ''} : ${labels.join(', ')}. `
+    + 'La synthèse ne dit rien de ces aspects, ce qui ne signifie pas qu’ils soient sans objet.';
+}
+
+/** Pourquoi la synthèse n'est pas proposée, quand elle ne l'est pas. Le dire vaut mieux qu'un bouton inerte. */
+export function synthesisBlocker(available: boolean, acceptedAssertions: number, minimum: number): string {
+  if (!available) return 'La synthèse assistée n’est pas configurée sur ce serveur.';
+  if (acceptedAssertions < minimum)
+    return `La synthèse part des affirmations déjà validées : il en faut au moins ${minimum}, et cette plante en compte ${acceptedAssertions}.`;
+  return '';
+}
+
+function frenchDate(value: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 }

@@ -4,9 +4,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular';
 import type { AiExtractionOverview, AiProposedAssertion } from '../../core/models/ai-extraction.model';
+import { SYNTHESIS_SECTION_TITLES, type AiSynthesisOverview, type AiSynthesisRun, type AiSynthesisSectionKey } from '../../core/models/ai-synthesis.model';
 import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
 import { AiExtractionService } from '../../core/services/ai-extraction.service';
-import { extractionNote, modelNote } from './ai-assistance-labels';
+import { AiSynthesisService } from '../../core/services/ai-synthesis.service';
+import { coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
 import { LiteratureService } from '../../core/services/literature.service';
 import { TermDictionaryService } from '../../core/services/term-dictionary.service';
 import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
@@ -37,6 +39,7 @@ export class LiteratureEditorComponent {
   readonly changed = output<void>();
   private readonly literature = inject(LiteratureService);
   private readonly extraction = inject(AiExtractionService);
+  private readonly synthesisApi = inject(AiSynthesisService);
   readonly dictionary = inject(TermDictionaryService);
   readonly categories = ASSERTION_CATEGORIES;
   readonly evidence = EVIDENCE_NATURES;
@@ -60,10 +63,19 @@ export class LiteratureEditorComponent {
   readonly assistance = signal<AiExtractionOverview | null>(null);
   readonly proposals = computed(() => new Map(this.assistance()?.pending.map((row) => [row.id, row]) ?? []));
   readonly lastRun = computed(() => this.assistance()?.runs[0] ?? null);
+  /** J10, second livrable : la synthèse par plante, et la décision qu'elle attend. */
+  readonly synthesis = signal<AiSynthesisOverview | null>(null);
+  readonly lastSynthesis = computed(() => this.synthesis()?.runs[0] ?? null);
+  /** Une synthèse terminée que personne n'a encore tranchée : c'est elle que le réviseur doit lire. */
+  readonly synthesisToReview = computed<AiSynthesisRun | null>(() => {
+    const run = this.lastSynthesis();
+    return run && run.status === 'completed' && run.reviewStatus === 'pending' ? run : null;
+  });
+  readonly acceptedAssertions = computed(() => this.plant().assertions.filter((row) => row['verification_status'] === 'accepted').length);
 
   constructor() {
     // L'aperçu suit la plante affichée. Un échec reste muet : l'aide est un confort, pas une condition.
-    effect(() => { const id = this.plant().id; void this.loadAssistance(id); });
+    effect(() => { const id = this.plant().id; void this.loadAssistance(id); void this.loadSynthesis(id); });
   }
 
   text(row: Record<string, unknown>, key: string): string { return String(row[key] ?? ''); }
@@ -73,6 +85,36 @@ export class LiteratureEditorComponent {
 
   modelNote(proposal: AiProposedAssertion): string { return modelNote(proposal); }
   runNote(): string { return extractionNote(this.lastRun()); }
+  synthesisNote(): string { return synthesisNote(this.lastSynthesis()); }
+  coverageNote(): string { return coverageNote(this.lastSynthesis()?.coverage); }
+  sectionTitle(key: string): string { return SYNTHESIS_SECTION_TITLES[key as AiSynthesisSectionKey] ?? key; }
+
+  /** Pourquoi la synthèse n'est pas proposée, quand elle ne l'est pas : un bouton inerte n'explique rien. */
+  synthesisBlocker(): string {
+    const overview = this.synthesis();
+    if (!overview) return '';
+    return synthesisBlocker(overview.available, this.acceptedAssertions(), overview.minAssertions);
+  }
+
+  async startSynthesis(): Promise<void> {
+    await this.run(() => this.synthesisApi.start(this.plant().id),
+      'Synthèse demandée : elle apparaîtra ici dans un instant, et attendra votre décision.');
+    await this.loadSynthesis(this.plant().id);
+  }
+
+  /** La décision qui fait — ou non — entrer la synthèse dans les prochains rapports. */
+  async decideSynthesis(id: string, decision: 'accepted' | 'rejected'): Promise<void> {
+    await this.run(() => this.synthesisApi.review(id, decision, this.note()),
+      decision === 'accepted'
+        ? 'Synthèse acceptée : le prochain rapport produit la contiendra, figée telle quelle.'
+        : 'Synthèse rejetée : aucun rapport ne la reprendra.');
+    await this.loadSynthesis(this.plant().id);
+  }
+
+  private async loadSynthesis(speciesId: string): Promise<void> {
+    try { this.synthesis.set(await this.synthesisApi.overview(speciesId)); }
+    catch { this.synthesis.set(null); }
+  }
 
   /** Le résumé déjà saisi pour une source, pour le pré-remplir et pour dire si l'extraction est possible. */
   abstractOf(source: Record<string, unknown>): string { return this.text(source, 'authorized_abstract'); }
