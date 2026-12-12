@@ -10,6 +10,11 @@
   <strong class="name" [title]="item.name">{{ item.name }}</strong>
   <p class="formula">{{ item.formula }} · {{ mass(item.exactMass) }}</p>
   <p class="family">{{ classification(item) }}</p>
+  <p class="citations">
+    <strong>{{ citations(item) }}</strong>
+    @if (uncertainCitations(item); as extra) { <span class="caution">{{ extra }}</span> }
+    @if (pendingNote(item); as waiting) { <span class="muted">{{ waiting }}</span> }
+  </p>
   <span [class]="'level level-' + item.highestLevel">{{ levels[item.highestLevel] }}</span>
   @for (code of item.structureWarnings; track code) { <p class="caution">{{ warning(code) }}</p> }
   <details>
@@ -20,6 +25,9 @@
           @if (evidence.doi) { <a [href]="doiUrl(evidence.doi)" target="_blank" rel="noopener">doi:{{ evidence.doi }}</a> }
           @else if (evidence.wikidata) { <a [href]="wikidataUrl(evidence.wikidata)" target="_blank" rel="noopener">Wikidata {{ evidence.wikidata }}</a> }
           <small>{{ levels[evidence.level] }} · {{ evidence.source === 'lotus' ? 'LOTUS ' + (evidence.lotusVersion ?? '') : 'saisie d’un chercheur' }}</small>
+          @if (linkState(evidence); as state) {
+            <small [class.caution]="evidence.referenceCheckResult === 'not_found'">{{ state }}</small>
+          }
           <small [class.caution]="uncertain(evidence)">Trouvé sous « <i>{{ evidence.matchedName }}</i> » ({{ matchLabel(evidence.matchKind) }}){{ uncertain(evidence) ? ' : à vérifier' : '' }}</small>
           @if (details(evidence)) { <small>{{ details(evidence) }}</small> }
           @if (evidence.note) { <small>{{ evidence.note }}</small> }

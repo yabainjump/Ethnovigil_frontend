@@ -1,0 +1,392 @@
+/**
+ * Console d'administration (ADR-0032, `design.md` § Console `/tranquil`).
+ *
+ * Sans encapsulation et portées par `.tranquil-console`, ces règles servent la coque et ses six sections. Les
+ * couleurs sont celles de `design.md` § 2 ; aucune teinte nouvelle n'est introduite.
+ */
+/* La page remplit la zone que lui laisse le routeur, et porte elle-même son défilement : il n'y a plus
+   d'`ion-content`. La coque ne défile pas ; chacune de ses deux colonnes défile pour son compte, pour que la
+   navigation reste sous la main quand un tableau est long. */
+app-tranquil {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tranquil-console {
+  --console-line: #e1ebe6;
+  --console-ink: #23332e;
+  --console-muted: #586b64;
+  --console-forest: #153f35;
+  --console-emerald: #198368;
+  --console-amber: #d69a42;
+
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  background: #f8f9f5;
+  color: var(--console-ink);
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------- Colonne latérale */
+.tranquil-console .console-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 16px 12px;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid var(--console-line);
+}
+
+.tranquil-console .console-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 16px;
+
+  span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--console-muted);
+  }
+}
+
+.tranquil-console .console-nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-left: 3px solid transparent;
+    border-radius: 8px;
+    color: var(--console-ink);
+    font-weight: 500;
+    text-decoration: none;
+
+    .console-icon { color: var(--console-muted); }
+    &:hover { background: #f8f9f5; }
+    &.active {
+      background: #ddebe1;
+      border-left-color: var(--console-emerald);
+      color: var(--console-forest);
+      font-weight: 600;
+      .console-icon { color: var(--console-forest); }
+    }
+  }
+}
+
+.tranquil-console .console-nav.secondary a { font-weight: 400; color: var(--console-muted); }
+.tranquil-console .console-icon { flex: 0 0 auto; }
+
+.tranquil-console .console-group-label {
+  margin: 16px 0 4px;
+  padding: 0 12px;
+  border-top: 1px solid var(--console-line);
+  padding-top: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--console-muted);
+}
+
+.tranquil-console .console-leave {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--console-muted);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover { background: #f8f9f5; color: var(--console-ink); }
+}
+
+/* ---------------------------------------------------------------- Zone de contenu */
+.tranquil-console .console-main { padding: 24px; }
+.tranquil-console .console-section { max-width: 1200px; }
+
+.tranquil-console h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--console-forest);
+}
+
+.tranquil-console .console-lead { margin: 0 0 20px; color: var(--console-muted); }
+
+.tranquil-console h2 {
+  margin: 24px 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--console-forest);
+}
+
+.tranquil-console h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--console-forest);
+}
+
+/* La colonne de contenu ne doit pas prendre la largeur d'un tableau large : sans `min-width: 0`,
+   une grille laisse son enfant imposer la largeur de son contenu et c'est toute la page qui déborde.
+   `min-height: 0` lui permet de défiler au lieu de pousser la coque. */
+.tranquil-console .console-main { min-width: 0; min-height: 0; overflow: auto; }
+
+/* ---------------------------------------------------------------- Tuiles */
+.tranquil-console .console-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.tranquil-console .console-tile {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--console-line);
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover { box-shadow: 0 1px 3px rgb(35 51 46 / 5%), 0 1px 2px rgb(35 51 46 / 3%); }
+
+  .tile-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--console-muted);
+  }
+
+  .tile-value {
+    display: block;
+    margin: 6px 0 2px;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--console-forest);
+  }
+
+  /* Une valeur qui appelle un regard, jamais une panne : ambre, jamais rouge. */
+  .tile-value.attention { color: var(--console-amber); }
+  .tile-detail { display: block; font-size: 12px; color: var(--console-muted); }
+}
+
+/* ---------------------------------------------------------------- Tableaux */
+.tranquil-console .console-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--console-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tranquil-console table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tranquil-console thead th {
+  padding: 10px 14px;
+  background: #ebf8f2;
+  color: #1f5c4a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tranquil-console tbody td {
+  min-height: 48px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--console-line);
+  vertical-align: middle;
+}
+
+.tranquil-console tbody tr:hover { background: #f8f9f5; }
+.tranquil-console tbody tr.inactive { opacity: 0.55; }
+.tranquil-console .numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.tranquil-console .muted { color: var(--console-muted); }
+.tranquil-console .attention { color: var(--console-amber); font-weight: 600; }
+.tranquil-console .code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 12px; }
+
+/* ------------------------------------------------- Demande de confirmation */
+.tranquil-console .console-dialog {
+  /* Le navigateur borne lui-même un `dialog` à la largeur de l'écran ; fixer `max-width` seul lèverait cette
+     borne et ferait déborder la boîte sur un téléphone. */
+  max-width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--console-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--console-ink);
+  font: inherit;
+  box-shadow: 0 24px 48px rgb(21 63 53 / 18%);
+
+  &::backdrop { background: rgb(21 63 53 / 35%); }
+
+  h2 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--console-forest); }
+  p { margin: 0 0 18px; color: var(--console-muted); line-height: 1.5; }
+}
+
+.tranquil-console .console-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------------------------------------------------------------- Pilules */
+.tranquil-console .pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tranquil-console .pill.collector { background: #ddebe1; color: #153f35; }
+.tranquil-console .pill.reviewer { background: #eaf0fa; color: #2c4a8c; }
+.tranquil-console .pill.admin { background: #fdf3e1; color: #8a5a12; }
+.tranquil-console .pill.off { background: #eef1ef; color: #586b64; }
+.tranquil-console .pill.verified { background: #ebf8f2; color: #1f5c4a; }
+
+/* ---------------------------------------------------------------- Actions et états */
+.tranquil-console .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.tranquil-console .console-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #c2dcd2;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--console-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: #f8f9f5; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &.primary { background: var(--console-emerald); border-color: var(--console-emerald); color: #fff; }
+  &.danger { background: #fdf2f2; border-color: #f5c6cb; color: #d9534f; }
+}
+
+.tranquil-console .console-field {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--console-line);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.tranquil-console .console-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+/* Un libellé ne doit jamais se retrouver seul en bout de ligne, séparé du champ qu'il nomme. */
+.tranquil-console .field-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* La largeur par défaut d'un champ de saisie coupe son indication ; les filtres gardent la leur. */
+.tranquil-console .console-filters input.console-field {
+  flex: 1 1 260px;
+  max-width: 320px;
+}
+
+.tranquil-console .console-empty {
+  padding: 32px 16px;
+  border: 1px solid var(--console-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--console-muted);
+  text-align: center;
+
+  p { margin: 0; }
+}
+
+.tranquil-console .console-error {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--console-amber);
+  border-radius: 8px;
+  background: #fef6ec;
+  color: #714d18;
+}
+
+.tranquil-console .console-pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  color: var(--console-muted);
+}
+
+/* ---------------------------------------------------------------- Petit écran */
+@media (width <= 900px) {
+  /* `auto 1fr` : sans cela, les deux rangées se partagent la hauteur et la bande de navigation
+     occupe le tiers de l'écran sur une page courte. */
+  .tranquil-console { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+
+  .tranquil-console .console-aside {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--console-line);
+  }
+
+  /* Rien ne se comprime dans une bande qui défile : la marque garderait sinon un mot coupé. */
+  .tranquil-console .console-aside > * { flex: 0 0 auto; }
+
+  /* Le mot « Console » cède la place aux sections : c'est la navigation qui doit tenir, pas la marque. */
+  .tranquil-console .console-brand {
+    margin-right: 4px;
+    padding: 0 10px 0 0;
+    border-right: 1px solid var(--console-line);
+
+    span { display: none; }
+  }
+
+  .tranquil-console .console-nav a { gap: 8px; padding: 0 10px; }
+  .tranquil-console .console-nav { display: flex; gap: 4px; }
+  .tranquil-console .console-nav a { white-space: nowrap; }
+  .tranquil-console .console-group-label { display: none; }
+  .tranquil-console .console-leave { margin-top: 0; }
+  .tranquil-console .console-main { padding: 16px; }
+}

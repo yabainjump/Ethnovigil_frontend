@@ -49,7 +49,18 @@
   }
 
   <h3>Molécules acceptées ({{ accepted().length }})</h3>
-  @if (!accepted().length) { <p class="muted">Aucune molécule validée pour cette plante.</p> }
+  @if (accepted().length) {
+    <p class="muted">
+      Les molécules sont classées par le nombre d’articles qui les rapportent dans cette plante, la plus citée
+      d’abord. Ce nombre compte des publications : il ne dit pas en quelle quantité la molécule est présente.
+      Chaque référence s’ouvre dans un nouvel onglet.
+    </p>
+    @if (overview()?.canReview) {
+      <ion-button size="small" fill="outline" (click)="checkReferences()" [disabled]="busy() || active()">
+        Vérifier les liens des références
+      </ion-button>
+    }
+  } @else { <p class="muted">Aucune molécule validée pour cette plante.</p> }
   <div class="grid">
     @for (molecule of accepted().slice(0, acceptedShown()); track molecule.id) { <app-molecule-card [molecule]="molecule" /> }
   </div>

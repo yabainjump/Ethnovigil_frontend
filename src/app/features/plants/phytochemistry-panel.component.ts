@@ -91,6 +91,17 @@ export class PhytochemistryPanelComponent {
     await this.run(async () => { await this.service.start(this.plant().id); this.message.set('Analyse demandée. Le serveur de calcul la traite dans l’ordre d’arrivée.'); });
   }
 
+  /**
+   * Demande au serveur de vérifier les liens des références pas encore contrôlées (ADR-0033). Un lien introuvable
+   * n'écarte aucune relation : il est signalé, et le réviseur décide.
+   */
+  async checkReferences(): Promise<void> {
+    await this.run(async () => {
+      await this.service.checkReferences(this.plant().id);
+      this.message.set('Vérification demandée. Chaque référence dira ensuite si son lien s’ouvre ; aucune relation n’est supprimée.');
+    });
+  }
+
   async cancel(analysis: InsilicoAnalysis): Promise<void> {
     await this.run(async () => { await this.service.cancel(analysis.id); this.message.set('Annulation demandée ; aucun résultat partiel n’est conservé.'); });
   }

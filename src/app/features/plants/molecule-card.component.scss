@@ -8,6 +8,12 @@
 .structure span { color: var(--ion-color-medium); font-size: .8rem; padding: 8px; text-align: center; }
 .name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; color: var(--ion-color-forest); font-size: .92rem; }
 .formula, .family { margin: 0; color: var(--ion-color-medium); font-size: .8rem; }
+/* Le nombre d'articles est la première chose qu'on lit d'une molécule (ADR-0033) : il porte le classement. */
+.citations { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 6px 0 0; font-size: .82rem; }
+.citations strong { color: var(--ion-color-forest); font-weight: 800; }
+.citations .caution { margin: 0; font-size: .76rem; }
+.citations .muted { color: var(--ion-color-medium); font-size: .76rem; }
+
 .level { align-self: flex-start; margin-top: 4px; padding: 4px 8px; border-radius: 999px; background: var(--ion-color-sage); color: var(--ion-color-primary); font-size: .72rem; font-weight: 800; }
 .level-identified { background: #dbeafe; color: #1e3a8a; }
 .level-quantified { background: #ede9fe; color: #4c1d95; }

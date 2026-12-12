@@ -3,21 +3,29 @@ export type EvidenceLevel = 'reported' | 'identified' | 'quantified';
 export type ReviewStatus = 'pending' | 'accepted' | 'rejected';
 export type AnalysisStatus = 'pending' | 'running' | 'awaiting_validation' | 'completed' | 'failed' | 'cancelled';
 
+export type ReferenceCheckResult = 'resolved' | 'not_found';
 export interface PhytochemistryEvidence {
   id: string; level: EvidenceLevel; source: 'lotus' | 'manual'; doi: string | null; wikidata: string | null;
   matchedName: string; matchKind: string; plantPart: string; extractType: string; method: string; note: string;
   reviewStatus: ReviewStatus; referenceChecked: boolean; lotusVersion: string | null;
+  referenceCheckedAt: string | null; referenceCheckResult: ReferenceCheckResult | null;
 }
 export interface PhytochemistryMetabolite {
   id: string; inchikey: string; name: string; iupacName: string; formula: string; exactMass: number | null; smiles: string;
   pubchemCid: number | null; wikidata: string | null; npPathway: string; npSuperclass: string; npClass: string; classyfireClass: string;
   structureWarnings: string[]; highestLevel: EvidenceLevel; evidence: PhytochemistryEvidence[];
+  /** Articles distincts qui rapportent la molécule dans cette plante (ADR-0033) : un décompte, jamais une quantité. */
+  articleCount: number;
+  /** Articles trouvés seulement sous un synonyme à vérifier, comptés à part comme l'exige le protocole. */
+  uncertainArticleCount: number;
+  /** Relations encore à examiner : une liste incomplète ne doit pas passer pour une liste arrêtée. */
+  pendingEvidenceCount: number;
 }
 /** Relations acceptées, jointes à la fiche plante et aux paquets catalogue : consultables hors ligne. */
 export interface SpeciesPhytochemistry { attribution: string; metabolites: PhytochemistryMetabolite[] }
 
 export interface InsilicoAnalysis {
-  id: string; kind: 'phytochemistry' | 'manual_metabolite'; status: AnalysisStatus; requestedBy: string; requestedByName: string;
+  id: string; kind: 'phytochemistry' | 'manual_metabolite' | 'toxicity_import' | 'reference_check'; status: AnalysisStatus; requestedBy: string; requestedByName: string;
   parameters: Record<string, unknown>; resultSummary: Record<string, unknown>; toolVersions: Record<string, string>; inputSha256: string | null;
   progress: Record<string, unknown>; errorCode: string | null; safeMessage: string | null; cancelRequested: boolean;
   createdAt: string; startedAt: string | null; finishedAt: string | null; validatedAt: string | null; mine: boolean; canCancel: boolean;

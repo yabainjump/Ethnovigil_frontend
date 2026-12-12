@@ -41,6 +41,40 @@ export class MoleculeCardComponent {
   classification(item: PhytochemistryMetabolite): string {
     return [item.npPathway, item.npSuperclass, item.npClass].filter(Boolean).join(' › ') || item.classyfireClass || 'Famille chimique non classée';
   }
+  /**
+   * « Cité par 7 articles » : un décompte de publications, jamais une quantité présente dans la plante (ADR-0033).
+   * Le singulier et le zéro sont écrits en toutes lettres pour que la phrase reste lisible.
+   */
+  citations(item: PhytochemistryMetabolite): string {
+    if (!item.articleCount) return item.uncertainArticleCount ? 'Aucun article sous le nom de l’espèce' : 'Aucun article recensé';
+    return item.articleCount === 1 ? 'Cité par 1 article' : `Cité par ${item.articleCount} articles`;
+  }
+
+  /** Les articles trouvés sous un synonyme douteux comptent à part : le protocole interdit de les confondre. */
+  uncertainCitations(item: PhytochemistryMetabolite): string {
+    if (!item.uncertainArticleCount) return '';
+    return item.uncertainArticleCount === 1
+      ? 'dont 1 sous un nom à vérifier' : `dont ${item.uncertainArticleCount} sous un nom à vérifier`;
+  }
+
+  /** Ce qui manque encore pour que la liste soit arrêtée. */
+  pendingNote(item: PhytochemistryMetabolite): string {
+    if (!item.pendingEvidenceCount) return '';
+    return item.pendingEvidenceCount === 1
+      ? 'et 1 relation encore à examiner' : `et ${item.pendingEvidenceCount} relations encore à examiner`;
+  }
+
+  /** État du lien de la référence. Une panne de doi.org laisse « lien non vérifié », jamais « introuvable ». */
+  linkState(evidence: PhytochemistryEvidence): string {
+    if (evidence.referenceCheckResult === 'not_found') return 'lien introuvable sur doi.org';
+    if (evidence.referenceCheckResult === 'resolved') {
+      const date = evidence.referenceCheckedAt
+        ? new Date(evidence.referenceCheckedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      return date ? `lien vérifié le ${date}` : 'lien vérifié';
+    }
+    return evidence.doi ? 'lien non vérifié' : '';
+  }
+
   matchLabel(kind: string): string { return MATCH_KIND_LABELS[kind] ?? kind; }
   uncertain(evidence: PhytochemistryEvidence): boolean { return UNCERTAIN_MATCH_KINDS.has(evidence.matchKind); }
   warning(code: string): string { return WARNING_LABELS[code] ?? code; }

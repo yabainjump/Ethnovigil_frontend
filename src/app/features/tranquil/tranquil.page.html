@@ -1,0 +1,41 @@
+<div class="tranquil-console">
+  <nav class="console-aside" aria-label="Sections de la console">
+    <div class="console-brand">
+      <img src="assets/brand/ethnovigil-mark-128.png" alt="" width="28" height="28">
+      <span>Console</span>
+    </div>
+
+    <ul class="console-nav">
+      @for (section of sections; track section.path) {
+        <li>
+          <a [routerLink]="section.path" routerLinkActive="active"
+             [routerLinkActiveOptions]="{ exact: section.path === '/tranquil' }">
+            <app-console-icon [name]="section.icon" />
+            <span>{{ section.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <p class="console-group-label">Écrans existants</p>
+    <ul class="console-nav secondary">
+      @for (link of existing; track link.path) {
+        <li>
+          <a [routerLink]="link.path">
+            <app-console-icon [name]="link.icon" />
+            <span>{{ link.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <button type="button" class="console-leave" (click)="leave()">
+      <app-console-icon name="exit" />
+      <span>Quitter la console</span>
+    </button>
+  </nav>
+
+  <main class="console-main">
+    <router-outlet />
+  </main>
+</div>

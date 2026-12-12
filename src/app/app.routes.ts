@@ -4,6 +4,7 @@ import {
   authenticatedGuard,
 } from './core/guards/authenticated.guard';
 import { publicLandingGuard } from './core/guards/landing.guard';
+import { tranquilGuard } from './core/guards/tranquil.guard';
 
 const loadLandingPage = () => import('./features/landing/landing.page').then((m) => m.LandingPage);
 
@@ -174,6 +175,47 @@ export const routes: Routes = [
       import('./features/surveys/survey-detail.page').then(
         (m) => m.SurveyDetailPage,
       ),
+  },
+  {
+    // Console d'administration (ADR-0032) : web seulement, administrateur seulement. `canMatch` et non `canActivate` :
+    // hors de ces conditions la route ne correspond pas, et la route universelle ci-dessous prend le relais, comme
+    // pour une adresse inconnue. Le serveur protège réellement les données ; ceci n'est qu'un confort d'interface.
+    path: 'tranquil',
+    canMatch: [tranquilGuard],
+    loadComponent: () => import('./features/tranquil/tranquil.page').then((m) => m.TranquilPage),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/tranquil/tranquil-overview.component').then((m) => m.TranquilOverviewComponent),
+      },
+      {
+        path: 'comptes',
+        loadComponent: () =>
+          import('./features/tranquil/tranquil-accounts.component').then((m) => m.TranquilAccountsComponent),
+      },
+      {
+        path: 'revues',
+        loadComponent: () =>
+          import('./features/tranquil/tranquil-reviews.component').then((m) => m.TranquilReviewsComponent),
+      },
+      {
+        path: 'calcul',
+        loadComponent: () =>
+          import('./features/tranquil/tranquil-compute.component').then((m) => m.TranquilComputeComponent),
+      },
+      {
+        path: 'synchronisation',
+        loadComponent: () =>
+          import('./features/tranquil/tranquil-sync.component').then((m) => m.TranquilSyncComponent),
+      },
+      {
+        path: 'journal',
+        loadComponent: () =>
+          import('./features/tranquil/tranquil-audit.component').then((m) => m.TranquilAuditComponent),
+      },
+    ],
   },
   {
     path: '**',

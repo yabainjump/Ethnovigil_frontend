@@ -28,6 +28,12 @@ export class InsilicoService {
   cancel(id: string) {
     return firstValueFrom(this.http.patch<{ status: string }>(`${this.base}/analyses/${id}/cancel`, {}, { headers: this.headers }).pipe(timeout(15000)));
   }
+  /** Demande au serveur de vérifier, auprès de doi.org, les références pas encore contrôlées (ADR-0033). */
+  checkReferences(speciesId: string) {
+    return firstValueFrom(this.http.post<{ id: string; status: string }>(`${this.base}/reference-checks`, { speciesId },
+      { headers: this.headers }).pipe(timeout(15000)));
+  }
+
   review(ids: string[], decision: 'accepted' | 'rejected', note: string) {
     return firstValueFrom(this.http.patch<{ updated: number; completedAnalyses: number }>(`${this.base}/evidence/review`, { ids, decision, note },
       { headers: this.headers }).pipe(timeout(30000)));
