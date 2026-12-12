@@ -27,9 +27,26 @@
     </form>
   }
 
+  @if (assistance(); as help) {
+    @if (help.available && acceptedSources().length) {
+      <h3>Aide documentaire</h3>
+      <p class="muted">Un modèle de langage relit le résumé autorisé d’une référence et <strong>propose</strong> des affirmations, au plus {{ help.maxProposals }}. Il ne décide de rien : chaque proposition arrive dans la file ci-dessous, avec le passage qu’elle cite, et c’est vous qui validez ou rejetez. Une proposition dont le passage ne se retrouve pas dans le résumé est écartée avant de vous parvenir.</p>
+      <div class="assist">
+        @for (source of acceptedSources(); track text(source, 'id')) {
+          <ion-button size="small" fill="outline" [disabled]="busy()" (click)="extractFrom(text(source, 'id'))">Proposer à partir de « {{ text(source, 'title') }} »</ion-button>
+        }
+      </div>
+      @if (runNote(); as note) { <p class="muted">{{ note }}</p> }
+    }
+  }
+
   <h3>Affirmations à valider</h3>
   @for (assertion of pendingAssertions(); track text(assertion, 'id')) {
-    <article class="row"><strong>{{ text(assertion, 'statement') }}</strong><small>{{ text(assertion, 'category') }} · {{ text(assertion, 'evidence_nature') }}</small>
+    <article class="row" [class.proposed]="proposal(text(assertion, 'id'))"><strong>{{ text(assertion, 'statement') }}</strong><small>{{ text(assertion, 'category') }} · {{ text(assertion, 'evidence_nature') }}</small>
+      @if (proposal(text(assertion, 'id')); as source) {
+        <small class="model-note">{{ modelNote(source) }}</small>
+        <blockquote>« {{ source.quotedPassage }} »<cite>{{ source.sourceTitle }}</cite></blockquote>
+      }
       <span class="actions"><ion-button size="small" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'accepted')">Valider</ion-button><ion-button size="small" fill="outline" [disabled]="busy()" (click)="reviewAssertion(text(assertion, 'id'), 'rejected')">Rejeter</ion-button></span></article>
   } @empty { <p class="muted">Aucune affirmation en attente.</p> }
 

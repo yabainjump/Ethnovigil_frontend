@@ -13,3 +13,11 @@ ion-item { --background: var(--ion-color-mint-light); --border-radius: 12px; mar
 .error { color: var(--ion-color-danger); font-weight: 600; }
 .literature-editor { padding: 18px; border: 1px solid var(--app-border); border-radius: var(--app-card-radius); background: #fff; box-shadow: var(--app-shadow-level-1); }
 .literature-editor h2 { margin: 0 0 6px; color: var(--ion-color-forest); font-size: 1.05rem; }
+
+/* J10 (ADR-0034) : ce qu'un modèle a proposé se distingue au premier coup d'œil d'une saisie humaine. */
+.assist { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.assist ion-button { min-height: 44px; max-width: 100%; }
+.row.proposed { border-left: 3px solid var(--ion-color-warning-shade, #b4820a); padding-left: 10px; }
+.model-note { color: #714d18; font-weight: 600; }
+.row blockquote { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: var(--ion-color-warning-surface, #fef6ec); font-size: .82rem; }
+.row blockquote cite { display: block; margin-top: 4px; color: var(--ion-color-medium); font-size: .76rem; font-style: normal; }

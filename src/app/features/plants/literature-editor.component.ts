@@ -1,8 +1,11 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular';
+import type { AiExtractionOverview, AiProposedAssertion } from '../../core/models/ai-extraction.model';
 import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
+import { AiExtractionService } from '../../core/services/ai-extraction.service';
+import { extractionNote, modelNote } from './ai-assistance-labels';
 import { LiteratureService } from '../../core/services/literature.service';
 import { TermDictionaryService } from '../../core/services/term-dictionary.service';
 import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
@@ -32,6 +35,7 @@ export class LiteratureEditorComponent {
   readonly plant = input.required<BotanicalSpeciesDetail>();
   readonly changed = output<void>();
   private readonly literature = inject(LiteratureService);
+  private readonly extraction = inject(AiExtractionService);
   readonly dictionary = inject(TermDictionaryService);
   readonly categories = ASSERTION_CATEGORIES;
   readonly evidence = EVIDENCE_NATURES;
@@ -49,8 +53,34 @@ export class LiteratureEditorComponent {
   readonly pendingSources = computed(() => this.plant().bibliography.filter((row) => row['review_status'] === 'pending').slice(0, 15));
   readonly acceptedSources = computed(() => this.plant().bibliography.filter((row) => row['review_status'] === 'accepted'));
   readonly pendingAssertions = computed(() => this.plant().assertions.filter((row) => row['verification_status'] === 'pending'));
+  /** J10 (ADR-0034) : ce que l'aide documentaire a proposé, et dont le réviseur reste juge. */
+  readonly assistance = signal<AiExtractionOverview | null>(null);
+  readonly proposals = computed(() => new Map(this.assistance()?.pending.map((row) => [row.id, row]) ?? []));
+  readonly lastRun = computed(() => this.assistance()?.runs[0] ?? null);
+
+  constructor() {
+    // L'aperçu suit la plante affichée. Un échec reste muet : l'aide est un confort, pas une condition.
+    effect(() => { const id = this.plant().id; void this.loadAssistance(id); });
+  }
 
   text(row: Record<string, unknown>, key: string): string { return String(row[key] ?? ''); }
+
+  /** Rédaction proposée par un modèle, ou saisie humaine ? La réponse change ce que le réviseur doit vérifier. */
+  proposal(id: string): AiProposedAssertion | undefined { return this.proposals().get(id); }
+
+  modelNote(proposal: AiProposedAssertion): string { return modelNote(proposal); }
+  runNote(): string { return extractionNote(this.lastRun()); }
+
+  async extractFrom(sourceId: string): Promise<void> {
+    await this.run(() => this.extraction.start(this.plant().id, sourceId),
+      'Extraction demandée : les propositions apparaîtront dans « Affirmations à valider ».');
+    await this.loadAssistance(this.plant().id);
+  }
+
+  private async loadAssistance(speciesId: string): Promise<void> {
+    try { this.assistance.set(await this.extraction.overview(speciesId)); }
+    catch { this.assistance.set(null); }
+  }
   comparable(): boolean { return COMPARABLE.includes(this.form.controls.category.value); }
   toggleSource(id: string, checked: boolean): void {
     const current = this.form.controls.sourceIds.value;
@@ -87,8 +117,10 @@ export class LiteratureEditorComponent {
     catch (error) {
       this.error.set(error instanceof Error && error.message === 'note' ? 'Indiquez un motif de décision (3 caractères au moins).'
         : error instanceof HttpErrorResponse && error.status === 403 ? 'Action réservée aux réviseurs et à l’administrateur.'
-          : error instanceof HttpErrorResponse && error.status === 400 ? 'Saisie refusée : références acceptées et terme du dictionnaire requis.'
-            : 'Action impossible : vérifiez la connexion au serveur.');
+          : error instanceof HttpErrorResponse && error.status === 409 ? 'Une extraction est déjà en cours pour cette référence.'
+            : error instanceof HttpErrorResponse && error.status === 503 ? 'L’aide documentaire n’est pas configurée sur ce serveur.'
+              : error instanceof HttpErrorResponse && error.status === 400 ? 'Saisie refusée : références acceptées, résumé autorisé et terme du dictionnaire requis.'
+                : 'Action impossible : vérifiez la connexion au serveur.');
     } finally { this.busy.set(false); }
   }
 }
