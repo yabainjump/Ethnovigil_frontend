@@ -89,7 +89,7 @@ export function photoIdentificationBlocker(context: {
   if (!context.overview.available) return 'Aucun service d’identification n’est configuré sur le serveur.';
   if (!context.photo) return 'Choisissez une photographie.';
   if (!context.overview.botanicalViews.includes(context.photo.type))
-    return 'Seules les vues botaniques peuvent être analysées : plante entière, feuille, fleur, fruit ou écorce.';
+    return 'Seules les vues botaniques peuvent être analysées : plante entière, feuille, fleur, fruit, écorce ou racine.';
   if (context.photo.transferStatus !== 'uploaded')
     return 'Cette photographie n’est pas encore transférée au serveur.';
   // Point 6 : vient après les refus techniques, pour ne pas faire confirmer quelque chose qui ne partira pas.

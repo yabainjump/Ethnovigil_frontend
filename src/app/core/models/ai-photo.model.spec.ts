@@ -9,7 +9,7 @@ import {
  */
 const overview = (patch: Partial<{ available: boolean; botanicalViews: string[]; quota: { maxActivePerUser: number; maxDailyPerUser: number; active: number; daily: number } }> = {}) => ({
   available: true,
-  botanicalViews: ['whole-plant', 'leaf', 'flower', 'fruit', 'bark'],
+  botanicalViews: ['whole-plant', 'leaf', 'flower', 'fruit', 'bark', 'root'],
   quota: { maxActivePerUser: 1, maxDailyPerUser: 10, active: 0, daily: 2 },
   ...patch,
 });
@@ -40,8 +40,16 @@ describe('ce qui empêche une analyse de photographie', () => {
   it('refuse une vue qui n’est pas botanique, et le dit en nommant celles qui le sont', () => {
     const reason = photoIdentificationBlocker({ online: true, overview: overview(), photo: photo({ type: 'other' }), saved: true, confirmedNoPerson: true });
     expect(reason).toContain('écorce');
-    expect(photoIdentificationBlocker({ online: true, overview: overview(), photo: photo({ type: 'root' }), saved: true, confirmedNoPerson: true }))
-      .toBe(reason);
+    expect(reason).toContain('racine');
+  });
+
+  it('accepte la racine, ajoutée aux vues le 13 décembre 2026', () => {
+    // Les vues envoyables viennent du serveur : l'écran n'en code aucune liste en dur, il lit celle qu'on lui donne.
+    const views = ['whole-plant', 'leaf', 'flower', 'fruit', 'bark', 'root'];
+    expect(photoIdentificationBlocker({
+      online: true, overview: overview({ botanicalViews: views }), photo: photo({ type: 'root' }), saved: true,
+      confirmedNoPerson: true,
+    })).toBe('');
   });
 
   it('attend que la photographie soit transférée', () => {
