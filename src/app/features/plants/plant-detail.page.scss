@@ -36,5 +36,6 @@ ion-toolbar { --background: var(--ion-color-mint-light); --min-height: 62px; pad
 .assertion-list { display: grid; gap: 9px; }
 .assertion-list article { display: flex; flex-direction: column; gap: 5px; padding: 13px; border-radius: 13px; background: var(--ion-color-mint-light); }
 .muted { color: var(--ion-color-medium); }
+.empty-card ion-button { margin-top: 16px; }
 @media (max-width: 620px) { .hero { grid-template-columns: 1fr; } .hero-media { min-height: 220px; } .hero-copy { padding: 20px; } .hero-copy h1 { font-size: 25px; } .fact-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 350px) { .taxonomy-grid { grid-template-columns: 1fr; } }

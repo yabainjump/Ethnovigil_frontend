@@ -1,7 +1,17 @@
 <ion-header class="ion-no-border"><ion-toolbar><ion-back-button slot="start" defaultHref="/plants" text="" /><strong>Fiche scientifique</strong></ion-toolbar></ion-header>
 <ion-content><main class="page-shell detail">
-  @if (error()) {
-    <section class="empty-card"><h2>Fiche indisponible</h2><p>Reconnectez-vous ou ouvrez une fiche déjà mise en cache.</p></section>
+  @if (failure(); as reason) {
+    <section class="empty-card">
+      <ion-icon [name]="failureIcon(reason)" class="empty-icon" aria-hidden="true" />
+      <h2>{{ failureTitle(reason) }}</h2>
+      <p>{{ failureHint(reason) }}</p>
+      @if (retryable(reason)) {
+        <ion-button fill="outline" [disabled]="loading()" (click)="load()">
+          @if (loading()) { <ion-spinner slot="start" /> } @else { <ion-icon slot="start" name="refresh-outline" aria-hidden="true" /> }
+          Réessayer
+        </ion-button>
+      }
+    </section>
   } @else if (!item()) {
     <div class="loading"><ion-spinner />Chargement…</div>
   } @else if (item(); as plant) {

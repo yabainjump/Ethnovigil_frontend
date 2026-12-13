@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom, timeout } from 'rxjs';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import type {
   Accreditation,
   AiReadiness,
@@ -25,6 +25,39 @@ import { AuthSessionService } from './auth-session.service';
 import { ETHNOBOTANY_REPOSITORY } from '../data/ethnobotany.repository';
 import { readCachedPhytochemistry } from '../data/phytochemistry-cache';
 import { InsilicoService } from './insilico.service';
+
+/**
+ * La fiche d'espèce est l'écran le plus lourd de l'application : description, images, assertions,
+ * bibliographie et sources externes en une seule réponse. Dix secondes suffisaient à l'abandonner
+ * sur un poste chargé ou un réseau mobile, alors que le serveur répondait correctement derrière.
+ */
+export const SPECIES_DETAIL_TIMEOUT_MS = 20000;
+
+/**
+ * Pourquoi la fiche n'a pas pu être lue. Sans cette distinction, un simple dépassement de délai
+ * s'affichait « Reconnectez-vous ou ouvrez une fiche déjà mise en cache » : l'écran accusait la
+ * connexion, qui n'était pas en cause, et ne proposait aucun moyen de réessayer.
+ */
+export type SpeciesDetailFailure = 'slow' | 'offline' | 'not-found' | 'forbidden' | 'unknown';
+
+export class SpeciesDetailError extends Error {
+  constructor(readonly reason: SpeciesDetailFailure) {
+    super(`species_detail_${reason}`);
+    this.name = 'SpeciesDetailError';
+  }
+}
+
+/** Un dépassement de délai n'est pas une absence de réseau, et un 404 n'est pas une panne. */
+export function classifySpeciesDetailFailure(failure: unknown): SpeciesDetailFailure {
+  if (failure instanceof TimeoutError) return 'slow';
+  if (failure instanceof HttpErrorResponse) {
+    if (failure.status === 0) return 'offline';
+    if (failure.status === 404) return 'not-found';
+    if (failure.status === 401 || failure.status === 403) return 'forbidden';
+  }
+  return 'unknown';
+}
+
 @Injectable({ providedIn: 'root' })
 export class ScienceApiService {
   private readonly http = inject(HttpClient);
@@ -71,7 +104,7 @@ export class ScienceApiService {
             `${this.config.apiUrl()}/v1/species/${id}`,
             { headers: this.auth.authorizationHeaders },
           )
-          .pipe(timeout(10000)),
+          .pipe(timeout(SPECIES_DETAIL_TIMEOUT_MS)),
       );
       const normalized = {
         ...row,
@@ -85,13 +118,14 @@ export class ScienceApiService {
       if (normalized.validationStatus === 'validated')
         await cacheDetail(normalized);
       return normalized;
-    } catch {
+    } catch (failure) {
       const [cached, phytochemistry] = await Promise.all([readDetail(id), readCachedPhytochemistry(id).catch(() => null)]);
       const offline = phytochemistry ? { attribution: phytochemistry.attribution, metabolites: phytochemistry.metabolites } : undefined;
       if (cached) return { ...cached, externalSources: cached.externalSources ?? [], phytochemistry: cached.phytochemistry ?? offline };
       // Fiche jamais ouverte en ligne : résumé reconstitué depuis le paquet catalogue téléchargé (ADR-0026).
       const species = (await this.catalog.listCachedCatalogSpecies('')).find((item) => item.id === id);
-      if (!species) throw new Error('detail_unavailable');
+      // Aucun repli possible : l'écran doit savoir pourquoi, pour le dire juste et proposer un nouvel essai.
+      if (!species) throw new SpeciesDetailError(classifySpeciesDetailFailure(failure));
       return { ...species, vernacularNames: [], images: [], assertions: [], bibliography: [], externalSources: [], observations: [],
         phytochemistry: offline, offlineSummary: true };
     }
