@@ -32,11 +32,22 @@ export class AuthSessionService {
   get accessToken(): string | null { return this.tokenState(); }
   get authorizationHeaders(): HttpHeaders { return new HttpHeaders({ Authorization: `Bearer ${this.tokenState() ?? ''}` }); }
 
+  /**
+   * Restauration au démarrage. C'est un initialiseur d'application (`provideAppInitializer`) : la
+   * moindre exception levée ici empêche l'application de s'afficher, sur **tous** les écrans, et le
+   * défaut se reproduit à chaque ouverture puisque la session fautive est relue. Une session
+   * illisible est donc traitée comme une session absente — on la ferme et l'utilisateur se
+   * reconnecte — et aucun échec ne remonte au-delà de cette méthode.
+   */
   async restoreSession(): Promise<void> {
-    const stored = await this.storage.get<StoredSession>();
-    if (!stored || tokenExpired(stored.accessToken)) { await this.clearSession(); return; }
-    this.tokenState.set(stored.accessToken); this.user.set(stored.user); this.profile.set(stored.profile);
-    await this.repository.setSyncIdentity(stored.user.id);
+    try {
+      const stored = await this.storage.get<StoredSession>();
+      if (!validStoredSession(stored) || tokenExpired(stored.accessToken)) { await this.clearSession(); return; }
+      this.tokenState.set(stored.accessToken); this.user.set(stored.user); this.profile.set(stored.profile);
+      await this.repository.setSyncIdentity(stored.user.id);
+    } catch {
+      await this.clearSession().catch(() => undefined);
+    }
   }
 
   async login(identifier: string, password: string): Promise<void> {
@@ -96,3 +107,16 @@ export class AuthSessionService {
 }
 
 function tokenExpired(token:string):boolean { try { const payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))) as {exp?:number};return !payload.exp||payload.exp*1000<=Date.now(); } catch { return true; } }
+
+/**
+ * Forme attendue d'une session enregistrée : celle, et seulement celle, qu'écrit `persistSession`.
+ * Une écriture interrompue, un modèle changé entre deux versions ou un stockage trafiqué donnent
+ * un objet incomplet dont la lecture naïve faisait échouer l'amorçage de l'application.
+ */
+export function validStoredSession(stored: unknown): stored is StoredSession {
+  if (!stored || typeof stored !== 'object') return false;
+  const session = stored as Partial<StoredSession>;
+  return typeof session.accessToken === 'string' && session.accessToken.length > 0
+    && typeof session.user?.id === 'string' && session.user.id.length > 0
+    && typeof session.profile === 'object' && session.profile !== null;
+}
