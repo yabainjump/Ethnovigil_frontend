@@ -5,14 +5,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, ToastController } from '@ionic/angular';
 import {
   AGE_UNIT_OPTIONS, BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS,
-  DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
+  DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, DOSE_UNIT_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
   KNOWLEDGE_ANSWER_OPTIONS, MAX_ADVERSE_EVENTS, MAX_CONCOMITANT_PRODUCTS, MIXTURE_FREQUENCY_OPTIONS, MIXTURE_STATUS_OPTIONS,
   MIXTURE_SUBSTANCE_OPTIONS, ONSET_CATEGORY_OPTIONS, PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS, RECHALLENGE_OPTIONS,
   ROUTE_OPTIONS, SEVERITY_OPTIONS, SEX_OPTIONS, SUGGESTED_LANGUAGES, YES_NO_UNKNOWN_OPTIONS, allowedValue, allowedValues,
 } from '../../core/models/field-vocabulary';
 import { AGE_GROUP_OPTIONS, AGE_LIMITS, resolveAgeGroup, type AgeUnit } from '../../core/models/age-groups';
 import {
-  MAX_FORM_NUMBER_LENGTH, MAX_INTAKES, MAX_TREATMENT_DAYS, boundedInteger,
+  MAX_DOSE_AMOUNT, MAX_FORM_NUMBER_LENGTH, MAX_INTAKES, MAX_TREATMENT_DAYS, boundedAmount, boundedInteger,
   type AdverseEvent, type BotanicalObservation, type EthnobotanicalUse, type InformationSource, type ObservationInput, type PhotoType,
 } from '../../core/models/observation.model';
 import { DuplicateFormNumberError } from '../../core/services/survey-store.service';
@@ -34,7 +34,7 @@ const STEP = { identification: 0, description: 1, uses: 2, adverseEvents: 3, pho
 export class ObservationFormPage implements OnDestroy {
   private readonly route = inject(ActivatedRoute); private readonly router = inject(Router); private readonly store = inject(SurveyStoreService); private readonly geo = inject(ObservationGeolocationService); private readonly photos = inject(PhotoStorageService); private readonly toast = inject(ToastController); private readonly alerts = inject(AlertController);
   readonly steps = OBSERVATION_STEPS; readonly STEP = STEP;
-  readonly options = { plantParts: PLANT_PART_OPTIONS, preparations: PREPARATION_OPTIONS, routes: ROUTE_OPTIONS, doseStatuses: DOSE_STATUS_OPTIONS, origins: PLANT_ORIGIN_OPTIONS,
+  readonly options = { plantParts: PLANT_PART_OPTIONS, preparations: PREPARATION_OPTIONS, routes: ROUTE_OPTIONS, doseStatuses: DOSE_STATUS_OPTIONS, doseUnits: DOSE_UNIT_OPTIONS, origins: PLANT_ORIGIN_OPTIONS,
     bodySystems: BODY_SYSTEM_OPTIONS, evolutions: EVOLUTION_OPTIONS, continuations: CONTINUATION_OPTIONS, rechallenges: RECHALLENGE_OPTIONS, severities: SEVERITY_OPTIONS,
     consequences: CONSEQUENCE_OPTIONS, concomitantStatuses: CONCOMITANT_STATUS_OPTIONS, concomitantTypes: CONCOMITANT_TYPE_OPTIONS,
     harvestPlaces: HARVEST_PLACE_OPTIONS, harvestSeasons: HARVEST_SEASON_OPTIONS, months: MONTH_OPTIONS, informantProfiles: INFORMANT_PROFILE_OPTIONS,
@@ -72,7 +72,8 @@ export class ObservationFormPage implements OnDestroy {
 
   addUse(): void {
     this.uses.push(new FormGroup({ id: text(false, 64, crypto.randomUUID()), category: text(false,120), reportedIndication:text(false,500), plantPart:text(false,120), reportedPreparation:text(false,800), reportedAdministration:text(false,500), reportedFrequency:text(false,200), reportedPrecautions:text(false,600), notes:text(false,800),
-      plantParts: list(), preparationMethods: list(), administrationRoutes: list(), plantQuantity: text(false, 200), preparedQuantity: text(false, 200), administeredQuantity: text(false, 200), useDuration: text(false, 200), doseStatus: text(false, 16, 'not-asked'),
+      plantParts: list(), preparationMethods: list(), administrationRoutes: list(), plantQuantity: text(false, 200), preparedQuantity: text(false, 200), administeredQuantity: text(false, 200), administeredAmount: amount(), administeredUnit: text(false, 24, 'unknown'),
+      useDuration: text(false, 200), doseStatus: text(false, 16, 'not-asked'),
       mixtureStatus: text(false, 16, 'unknown'), mixturePlants: text(false, 500), mixtureSubstances: list(), mixtureFrequency: text(false, 16, 'unknown') }));
   }
   removeUse(index:number):void{
@@ -91,7 +92,8 @@ export class ObservationFormPage implements OnDestroy {
       evolution: text(false, 16, 'unknown'), plantContinuation: text(false, 16, 'unknown'), rechallenge: text(false, 16, 'unknown'), severity: text(false, 16, 'unknown'),
       consequences: list(), consequenceNotes: text(false, 1000), concomitantStatus: text(false, 16, 'unknown'), concomitantProducts: new FormArray<FormGroup>([]),
       otherFactors: text(false, 2000), notes: text(false, 2000),
-      doseAtEvent: text(false, 200), doseComparison: text(false, 16, 'unknown'), intakesBeforeEvent: integer(0, MAX_INTAKES), treatmentDurationDays: integer(0, MAX_TREATMENT_DAYS),
+      doseAtEvent: text(false, 200), doseAtEventAmount: amount(), doseAtEventUnit: text(false, 24, 'unknown'),
+      doseComparison: text(false, 16, 'unknown'), intakesBeforeEvent: integer(0, MAX_INTAKES), treatmentDurationDays: integer(0, MAX_TREATMENT_DAYS),
       patientAgeValue: integer(0, AGE_LIMITS.years), patientAgeUnit: text(false, 8, 'years'), patientAgeGroup: text(false, 16, 'unknown'),
       pregnancy: text(false, 16, 'unknown'), pregnancyMonth: text(false, 2), breastfeeding: text(false, 16, 'unknown'),
       proposedTerm: text(false, 160), normalizedTerm: text(false, 160), normalizedTermId: text(false, 64), normalizationStatus: text(false, 16, 'pending'), normalizationBy: text(false, 16, 'none'),
@@ -214,7 +216,9 @@ function useInput(use: Record<string, unknown>): ObservationInput['uses'][number
     reportedAdministration: str('reportedAdministration'), reportedFrequency: str('reportedFrequency'), reportedPrecautions: str('reportedPrecautions'), notes: str('notes'),
     plantParts: allowedValues(PLANT_PART_OPTIONS, use['plantParts']), preparationMethods: allowedValues(PREPARATION_OPTIONS, use['preparationMethods']),
     administrationRoutes: allowedValues(ROUTE_OPTIONS, use['administrationRoutes']), plantQuantity: str('plantQuantity'), preparedQuantity: str('preparedQuantity'),
-    administeredQuantity: str('administeredQuantity'), useDuration: str('useDuration'), doseStatus: allowedValue(DOSE_STATUS_OPTIONS, use['doseStatus'], 'not-asked'),
+    administeredQuantity: str('administeredQuantity'), administeredAmount: amountValue(use['administeredAmount']),
+    administeredUnit: allowedValue(DOSE_UNIT_OPTIONS, use['administeredUnit'], 'unknown'),
+    useDuration: str('useDuration'), doseStatus: allowedValue(DOSE_STATUS_OPTIONS, use['doseStatus'], 'not-asked'),
     mixtureStatus: allowedValue(MIXTURE_STATUS_OPTIONS, use['mixtureStatus'], 'unknown'), mixturePlants: str('mixturePlants'),
     mixtureSubstances: allowedValues(MIXTURE_SUBSTANCE_OPTIONS, use['mixtureSubstances']), mixtureFrequency: allowedValue(MIXTURE_FREQUENCY_OPTIONS, use['mixtureFrequency'], 'unknown'),
   } satisfies Omit<EthnobotanicalUse, 'id' | 'observationId'> & { id?: string };
@@ -236,7 +240,9 @@ function adverseEventInput(event: Record<string, unknown>): ObservationInput['ad
     concomitantProducts: concomitantStatus === 'reported' ? products.map((product) => ({ id: String(product['id'] ?? crypto.randomUUID()),
       type: allowedValue(CONCOMITANT_TYPE_OPTIONS, product['type'], 'other'), name: String(product['name'] ?? '').trim(), notes: String(product['notes'] ?? '').trim() })) : [],
     otherFactors: str('otherFactors'), notes: str('notes'),
-    doseAtEvent: str('doseAtEvent'), doseComparison: allowedValue(DOSE_COMPARISON_OPTIONS, event['doseComparison'], 'unknown'),
+    doseAtEvent: str('doseAtEvent'), doseAtEventAmount: amountValue(event['doseAtEventAmount']),
+    doseAtEventUnit: allowedValue(DOSE_UNIT_OPTIONS, event['doseAtEventUnit'], 'unknown'),
+    doseComparison: allowedValue(DOSE_COMPARISON_OPTIONS, event['doseComparison'], 'unknown'),
     intakesBeforeEvent: integerValue(event['intakesBeforeEvent'], 0, MAX_INTAKES), treatmentDurationDays: integerValue(event['treatmentDurationDays'], 0, MAX_TREATMENT_DAYS),
     patientAgeValue: integerValue(event['patientAgeValue'], 0, AGE_LIMITS[patientAgeUnit]), patientAgeUnit, patientAgeGroup: str('patientAgeGroup') || 'unknown',
     pregnancy: allowedValue(YES_NO_UNKNOWN_OPTIONS, event['pregnancy'], 'unknown'), pregnancyMonth: integerValue(event['pregnancyMonth'], 1, 9),
@@ -267,6 +273,12 @@ function integerValue(value: unknown, min: number, max: number): number | null {
   return boundedInteger(Number(value), min, max);
 }
 
+/** Quantité saisie : vide reste vide, et la virgule décimale du clavier français est acceptée. */
+function amountValue(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  return boundedAmount(Number(String(value).replace(',', '.')), 0, MAX_DOSE_AMOUNT);
+}
+
 /** Tient la tranche d’âge à jour quand l’âge réel ou son unité change (ADR-0021). */
 function linkAgeGroup(group: FormGroup, valueKey: string, groupKey: string, unitKey?: string): void {
   const update = () => {
@@ -278,6 +290,11 @@ function linkAgeGroup(group: FormGroup, valueKey: string, groupKey: string, unit
   };
   group.get(valueKey)?.valueChanges.subscribe(update);
   if (unitKey) group.get(unitKey)?.valueChanges.subscribe(update);
+}
+
+/** Quantité facultative : décimale, jamais négative, virgule ou point acceptés par le clavier. */
+function amount(): FormControl<number | null> {
+  return new FormControl<number | null>(null, [Validators.min(0), Validators.max(MAX_DOSE_AMOUNT), Validators.pattern(/^\d*([.,]\d{0,3})?$/)]);
 }
 
 function integer(min: number, max: number): FormControl<number | null> {

@@ -22,6 +22,15 @@ export const DOSE_STATUS_OPTIONS = [
   ['not-asked', 'Non abordée'], ['reported', 'Renseignée'], ['partial', 'Partielle'], ['unknown', 'Inconnue / non précisée'],
 ] as const satisfies readonly Option[];
 
+// Unités de dose du terrain (ADR-0021 amendé) : les contenants usuels d'abord, le métrique ensuite. Personne ne
+// dit « 15 ml » au village ; « une cuillère à soupe » se note telle quelle et reste comparable d'une fiche à l'autre.
+export const DOSE_UNIT_OPTIONS = [
+  ['unknown', 'Non précisée'], ['teaspoon', 'Cuillère à café'], ['tablespoon', 'Cuillère à soupe'], ['glass', 'Verre'],
+  ['bamboo-glass', 'Verre en bambou'], ['cup', 'Tasse'], ['bowl', 'Bol'], ['bottle', 'Bouteille'], ['calabash', 'Calebasse'],
+  ['handful', 'Poignée'], ['pinch', 'Pincée'], ['drop', 'Goutte'], ['liter', 'Litre'], ['milliliter', 'Millilitre'],
+  ['gram', 'Gramme'], ['other', 'Autre (à préciser)'],
+] as const satisfies readonly Option[];
+
 export const PLANT_ORIGIN_OPTIONS = [
   ['wild', 'Sauvage'], ['cultivated', 'Cultivée'], ['purchased', 'Achetée'], ['self-harvested', 'Récoltée par le répondant'], ['other', 'Autre'], ['unknown', 'Inconnue'],
 ] as const satisfies readonly Option[];
@@ -133,6 +142,7 @@ export type PlantPart = Values<typeof PLANT_PART_OPTIONS>;
 export type PreparationMethod = Values<typeof PREPARATION_OPTIONS>;
 export type AdministrationRoute = Values<typeof ROUTE_OPTIONS>;
 export type DoseStatus = Values<typeof DOSE_STATUS_OPTIONS>;
+export type DoseUnit = Values<typeof DOSE_UNIT_OPTIONS>;
 export type PlantOrigin = Values<typeof PLANT_ORIGIN_OPTIONS>;
 export type BodySystem = Values<typeof BODY_SYSTEM_OPTIONS>;
 export type EventEvolution = Values<typeof EVOLUTION_OPTIONS>;

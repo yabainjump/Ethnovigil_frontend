@@ -1,11 +1,11 @@
 import type { SyncStatus } from './survey.model';
 import {
-  type AdministrationRoute, type AgeUnit, type BodySystem, type ConcomitantStatus, type ConcomitantType, type DoseComparison, type DoseStatus,
+  type AdministrationRoute, type AgeUnit, type BodySystem, type ConcomitantStatus, type ConcomitantType, type DoseComparison, type DoseStatus, type DoseUnit,
   type EventConsequence, type EventEvolution, type HarvestPlace, type HarvestSeason, type InformantProfile, type KnowledgeAnswer,
   type MixtureFrequency, type MixtureStatus, type NormalizationActor, type NormalizationStatus, type MixtureSubstance, type OnsetCategory, type PlantContinuation, type PlantOrigin, type PlantPart,
   type PreparationMethod, type RechallengeOutcome, type Severity, type Sex, type YesNoUnknown,
   AGE_UNIT_OPTIONS, BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS,
-  DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
+  DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, DOSE_UNIT_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
   KNOWLEDGE_ANSWER_OPTIONS, MAX_ADVERSE_EVENTS, MAX_CONCOMITANT_PRODUCTS, MIXTURE_FREQUENCY_OPTIONS, MIXTURE_STATUS_OPTIONS,
   MIXTURE_SUBSTANCE_OPTIONS, NORMALIZATION_ACTOR_OPTIONS, NORMALIZATION_STATUS_OPTIONS, ONSET_CATEGORY_OPTIONS, PLANT_ORIGIN_OPTIONS, PLANT_PART_OPTIONS, PREPARATION_OPTIONS, RECHALLENGE_OPTIONS,
   ROUTE_OPTIONS, SEVERITY_OPTIONS, SEX_OPTIONS, YES_NO_UNKNOWN_OPTIONS, allowedValue, allowedValues,
@@ -36,9 +36,12 @@ export interface EthnobotanicalUse {
   plantParts: PlantPart[];
   preparationMethods: PreparationMethod[];
   administrationRoutes: AdministrationRoute[];
+  /** Retirés de la saisie par l’amendement de l’ADR-0021 ; conservés pour les fiches déjà recueillies. */
   plantQuantity: string;
   preparedQuantity: string;
   administeredQuantity: string;
+  administeredAmount: number | null;
+  administeredUnit: DoseUnit;
   useDuration: string;
   doseStatus: DoseStatus;
   // J5.3 (ADR-0021) : plante seule ou en mélange.
@@ -81,6 +84,8 @@ export interface AdverseEvent {
   notes: string;
   // J5.3 (ADR-0021) : dose au moment de l’effet et profil du patient.
   doseAtEvent: string;
+  doseAtEventAmount: number | null;
+  doseAtEventUnit: DoseUnit;
   doseComparison: DoseComparison;
   intakesBeforeEvent: number | null;
   treatmentDurationDays: number | null;
@@ -209,6 +214,10 @@ const text = (value: unknown, max: number): string => typeof value === 'string' 
 export const boundedInteger = (value: unknown, min: number, max: number): number | null =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
 
+/** Quantité bornée ou `null`. Décimale, parce qu’une demi-cuillère est une dose courante. */
+export const boundedAmount = (value: unknown, min: number, max: number): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : null;
+
 /** Valeurs neutres des champs de fiche J5.3 pour une observation créée sans eux (import historique). */
 export function observationFieldDefaults(): Pick<BotanicalObservation, 'formNumber' | 'harvestPlaces' | 'harvestVillage' | 'harvestSeason' | 'harvestMonth' | 'aiPhotoConsent'> {
   return { formNumber: '', harvestPlaces: [], harvestVillage: '', harvestSeason: 'unknown', harvestMonth: null, aiPhotoConsent: false };
@@ -223,8 +232,9 @@ export function observationFieldDefaults(): Pick<BotanicalObservation, 'formNumb
  */
 export const OBSERVATION_FICHE_KEYS = ['formNumber', 'harvestPlaces', 'harvestVillage', 'harvestSeason', 'harvestMonth', 'aiPhotoConsent'] as const;
 export const SOURCE_FICHE_KEYS = ['informantProfile', 'informantSex', 'informantAgeYears', 'informantAgeGroup', 'pregnancyAdvice', 'pregnancyAdvicePlants', 'childAdvice', 'childAdvicePlants'] as const;
-export const USE_FICHE_KEYS = ['mixtureStatus', 'mixturePlants', 'mixtureSubstances', 'mixtureFrequency'] as const;
-export const EVENT_FICHE_KEYS = ['bodySystems', 'onsetCategory', 'doseAtEvent', 'doseComparison', 'intakesBeforeEvent', 'treatmentDurationDays',
+export const USE_FICHE_KEYS = ['mixtureStatus', 'mixturePlants', 'mixtureSubstances', 'mixtureFrequency',
+  'administeredAmount', 'administeredUnit'] as const;
+export const EVENT_FICHE_KEYS = ['bodySystems', 'onsetCategory', 'doseAtEvent', 'doseAtEventAmount', 'doseAtEventUnit', 'doseComparison', 'intakesBeforeEvent', 'treatmentDurationDays',
   'patientAgeValue', 'patientAgeUnit', 'patientAgeGroup', 'pregnancy', 'pregnancyMonth', 'breastfeeding',
   'proposedTerm', 'normalizedTerm', 'normalizedTermId', 'normalizationStatus', 'normalizationBy'] as const;
 
@@ -234,6 +244,7 @@ export function pickDetails<T extends object>(value: T, keys: readonly string[])
 }
 
 export const MAX_FORM_NUMBER_LENGTH = 40;
+export const MAX_DOSE_AMOUNT = 10000;
 export const MAX_INTAKES = 1000;
 export const MAX_TREATMENT_DAYS = 3650;
 
@@ -247,6 +258,8 @@ export function normalizeUse(raw: Partial<EthnobotanicalUse> & Pick<Ethnobotanic
     plantParts: allowedValues(PLANT_PART_OPTIONS, raw.plantParts), preparationMethods: allowedValues(PREPARATION_OPTIONS, raw.preparationMethods),
     administrationRoutes: allowedValues(ROUTE_OPTIONS, raw.administrationRoutes), plantQuantity: text(raw.plantQuantity, 200),
     preparedQuantity: text(raw.preparedQuantity, 200), administeredQuantity: text(raw.administeredQuantity, 200),
+    administeredAmount: boundedAmount(raw.administeredAmount, 0, MAX_DOSE_AMOUNT),
+    administeredUnit: allowedValue(DOSE_UNIT_OPTIONS, raw.administeredUnit, 'unknown'),
     useDuration: text(raw.useDuration, 200), doseStatus: allowedValue(DOSE_STATUS_OPTIONS, raw.doseStatus, 'not-asked'),
     ...mixtureOf(raw),
   };
@@ -303,7 +316,9 @@ export function normalizeAdverseEvent(raw: Partial<AdverseEvent> & Pick<AdverseE
     consequences: allowedValues(CONSEQUENCE_OPTIONS, raw.consequences), consequenceNotes: text(raw.consequenceNotes, 1000),
     concomitantStatus: allowedValue(CONCOMITANT_STATUS_OPTIONS, raw.concomitantStatus, 'unknown'), concomitantProducts,
     otherFactors: text(raw.otherFactors, 2000), notes: text(raw.notes, 2000),
-    doseAtEvent: text(raw.doseAtEvent, 200), doseComparison: allowedValue(DOSE_COMPARISON_OPTIONS, raw.doseComparison, 'unknown'),
+    doseAtEvent: text(raw.doseAtEvent, 200), doseAtEventAmount: boundedAmount(raw.doseAtEventAmount, 0, MAX_DOSE_AMOUNT),
+    doseAtEventUnit: allowedValue(DOSE_UNIT_OPTIONS, raw.doseAtEventUnit, 'unknown'),
+    doseComparison: allowedValue(DOSE_COMPARISON_OPTIONS, raw.doseComparison, 'unknown'),
     intakesBeforeEvent: boundedInteger(raw.intakesBeforeEvent, 0, MAX_INTAKES),
     treatmentDurationDays: boundedInteger(raw.treatmentDurationDays, 0, MAX_TREATMENT_DAYS),
     patientAgeValue, patientAgeUnit, patientAgeGroup: resolveAgeGroup(patientAgeValue, patientAgeUnit, raw.patientAgeGroup ?? 'unknown'),

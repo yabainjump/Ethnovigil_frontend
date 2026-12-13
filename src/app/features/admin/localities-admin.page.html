@@ -2,30 +2,37 @@
 <ion-content><main class="page-shell admin-page">
   <section class="panel">
     <p class="eyebrow">Fiche d’enquête terrain</p>
-    <h1>Localités proposées</h1>
-    <p>Ces localités sont suggérées lors de la création d’une enquête. L’enquêteur peut toujours saisir un autre lieu. Une localité désactivée n’est plus proposée, mais les enquêtes existantes ne changent pas.</p>
+    <h1>Lieux proposés</h1>
+    <p>Ces lieux sont suggérés lors de la création d’une enquête : région, puis département, puis arrondissement, puis localité. Choisir un niveau ne propose plus que ses enfants. L’enquêteur peut toujours saisir un autre lieu. Un lieu désactivé n’est plus proposé, mais les enquêtes existantes ne changent pas.</p>
     @if (!isAdmin) {
       <p class="error-banner" role="alert">Cet écran est réservé à l’administrateur.</p>
     } @else {
       <form class="add-form" [formGroup]="addForm" (ngSubmit)="add()">
-        <app-field-label label="Nouvelle localité"><ion-input formControlName="name" fill="outline" maxlength="160" /></app-field-label>
+        <app-field-label label="Nouveau lieu"><ion-input formControlName="name" fill="outline" maxlength="160" /></app-field-label>
+        <app-field-label label="Niveau"><ion-select formControlName="kind" interface="popover">@for (value of kinds; track value) {<ion-select-option [value]="value">{{ KIND_LABELS[value] }}</ion-select-option>}</ion-select></app-field-label>
+        @if (kind.value !== 'region') {
+          <app-field-label label="Rattaché à"><ion-select formControlName="parentId" interface="popover" placeholder="Aucun">
+            <ion-select-option value="">Aucun</ion-select-option>
+            @for (parent of parentChoices(); track parent.id) {<ion-select-option [value]="parent.id">{{ parent.name }}</ion-select-option>}
+          </ion-select></app-field-label>
+        }
         <ion-button type="submit" [disabled]="busy()">Ajouter</ion-button>
       </form>
-      @if (name.touched && name.invalid) { <small class="error">Indiquez un nom de localité.</small> }
+      @if (name.touched && name.invalid) { <small class="error">Indiquez un nom de lieu.</small> }
       @if (loading()) {
         <div class="loading"><ion-spinner /> Chargement…</div>
       } @else {
         <ul class="locality-list" aria-live="polite">
           @for (item of items(); track item.id; let i = $index; let last = $last) {
             <li [class.inactive]="!item.active">
-              <span class="name">{{ item.name }}</span>
+              <span class="name">{{ item.name }}<small class="level"> · {{ KIND_LABELS[item.kind ?? 'locality'] }}@if (parentName(item)) { · {{ parentName(item) }}}</small></span>
               <span class="actions">
-                <ion-button fill="clear" size="small" [disabled]="busy() || i === 0" (click)="move(i, -1)" [attr.aria-label]="'Monter ' + item.name">↑</ion-button>
-                <ion-button fill="clear" size="small" [disabled]="busy() || last" (click)="move(i, 1)" [attr.aria-label]="'Descendre ' + item.name">↓</ion-button>
+                <ion-button fill="clear" size="small" [disabled]="busy() || i === 0 || !canMove(i, -1)" (click)="move(i, -1)" [attr.aria-label]="'Monter ' + item.name">↑</ion-button>
+                <ion-button fill="clear" size="small" [disabled]="busy() || last || !canMove(i, 1)" (click)="move(i, 1)" [attr.aria-label]="'Descendre ' + item.name">↓</ion-button>
                 <ion-toggle [checked]="item.active" [disabled]="busy()" (ionChange)="setActive(item, $event.detail.checked)" [attr.aria-label]="'Proposer ' + item.name" />
               </span>
             </li>
-          } @empty { <li class="empty">Aucune localité.</li> }
+          } @empty { <li class="empty">Aucun lieu.</li> }
         </ul>
       }
       @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p> }

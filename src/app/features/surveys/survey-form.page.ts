@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonSpinner, IonTextarea, IonTitle, IonToolbar, ToastController } from '@ionic/angular';
 import type { Survey } from '../../core/models/survey.model';
-import { LocalityService } from '../../core/services/locality.service';
+import { areaSuggestions, LocalityService, type AreaKind } from '../../core/services/locality.service';
 import { SurveyStoreService } from '../../core/services/survey-store.service';
 import type { SurveyCreationIdentity } from '../../core/services/survey-store.service';
 
@@ -15,6 +15,22 @@ export class SurveyFormPage {
   /** Localités proposées (ADR-0021), gérées par l'administrateur et gardées pour le hors-ligne; la saisie reste libre. */
   private readonly localities = inject(LocalityService);
   readonly suggestedLocalities = this.localities.names;
+  /** Propositions du niveau demandé, filtrées par le lieu choisi juste au-dessus (ADR-0021 amendé). */
+  suggestionsFor(kind: AreaKind): string[] {
+    const parents: Record<AreaKind, string> = { region: '', department: this.form.controls.region.value,
+      subdivision: this.form.controls.department.value, locality: this.form.controls.subdivision.value };
+    const proposals = areaSuggestions(this.localities.areas(), kind, parents[kind]);
+    // Avant toute réponse du serveur, le découpage est vide : les localités de la fiche restent proposées.
+    return proposals.length || kind !== 'locality' ? proposals : this.suggestedLocalities();
+  }
+  /** Choisir un lieu vide les niveaux en dessous : ils ne se rapportent plus à rien. */
+  chooseArea(kind: AreaKind, name: string): void {
+    const below: Record<AreaKind, Array<'region' | 'department' | 'subdivision' | 'locality'>> = {
+      region: ['department', 'subdivision', 'locality'], department: ['subdivision', 'locality'], subdivision: ['locality'], locality: [],
+    };
+    this.form.controls[kind].setValue(name);
+    for (const field of below[kind]) this.form.controls[field].setValue('');
+  }
   readonly form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(160)] }),
     investigatorName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)] }),

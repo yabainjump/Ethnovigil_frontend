@@ -52,9 +52,10 @@
     <fieldset class="dose"><legend>Quantité et dose</legend>
       <ion-item><ion-label>Information sur la dose</ion-label><ion-select formControlName="doseStatus">@for(option of options.doseStatuses;track option[0]){<ion-select-option [value]="option[0]">{{option[1]}}</ion-select-option>}</ion-select></ion-item>
       @if(group.get('doseStatus')?.value === 'reported' || group.get('doseStatus')?.value === 'partial'){
-        <app-field-label label="Quantité de plante utilisée"><ion-input formControlName="plantQuantity" fill="outline" /></app-field-label>
-        <app-field-label label="Quantité préparée"><ion-input formControlName="preparedQuantity" fill="outline" /></app-field-label>
-        <app-field-label label="Quantité administrée"><ion-input formControlName="administeredQuantity" fill="outline" /></app-field-label>
+        <app-field-label label="Quantité administrée"><ion-input type="number" inputmode="decimal" min="0" step="0.25" placeholder="2" formControlName="administeredAmount" fill="outline" /></app-field-label>
+        <ion-item><ion-label>Unité</ion-label><ion-select formControlName="administeredUnit">@for(option of options.doseUnits;track option[0]){<ion-select-option [value]="option[0]">{{option[1]}}</ion-select-option>}</ion-select></ion-item>
+        <app-field-label label="Dans ses mots (facultatif)"><ion-input formControlName="administeredQuantity" placeholder="un verre bien rempli, au talent…" fill="outline" /></app-field-label>
+        <p class="hint">Notez la mesure que la personne emploie. Si elle ne chiffre pas, laissez la quantité vide et écrivez ce qu’elle dit.</p>
       }
       <app-field-label label="Fréquence d’administration"><ion-input formControlName="reportedFrequency" fill="outline" /></app-field-label>
       <app-field-label label="Durée d’utilisation"><ion-input formControlName="useDuration" fill="outline" /></app-field-label>
@@ -100,7 +101,11 @@
       <app-field-label label="Intensité perçue"><ion-input formControlName="perceivedIntensity" fill="outline" /></app-field-label>
     </div>
     <fieldset class="dose"><legend>Dose au moment de l’effet</legend>
-      <app-field-label label="Quantité prise au moment de l’effet"><ion-input formControlName="doseAtEvent" fill="outline" /></app-field-label>
+      <div class="coordinates">
+        <app-field-label label="Quantité prise"><ion-input type="number" inputmode="decimal" min="0" step="0.25" placeholder="2" formControlName="doseAtEventAmount" fill="outline" /></app-field-label>
+        <ion-item><ion-label>Unité</ion-label><ion-select formControlName="doseAtEventUnit">@for(option of options.doseUnits;track option[0]){<ion-select-option [value]="option[0]">{{option[1]}}</ion-select-option>}</ion-select></ion-item>
+      </div>
+      <app-field-label label="Dans ses mots (facultatif)"><ion-input formControlName="doseAtEvent" placeholder="2 verres en bambou, 1 cuillère à soupe…" fill="outline" /></app-field-label>
       <ion-item><ion-label>Par rapport à la dose habituelle</ion-label><ion-select formControlName="doseComparison">@for(option of options.doseComparisons;track option[0]){<ion-select-option [value]="option[0]">{{option[1]}}</ion-select-option>}</ion-select></ion-item>
       <div class="coordinates">
         <app-field-label label="Nombre de prises avant l’effet"><ion-input type="number" inputmode="numeric" min="0" formControlName="intakesBeforeEvent" fill="outline" /></app-field-label>
