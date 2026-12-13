@@ -177,6 +177,12 @@ export interface BotanicalObservation {
   harvestVillage: string;
   harvestSeason: HarvestSeason;
   harvestMonth: number | null;
+  /**
+   * J11 (ADR-0035), point 14 : l'accord du répondant pour qu'une photographie de cette plante soit envoyée à un
+   * service d'identification. Faux par défaut, y compris pour toute observation collectée avant J11 : sans accord
+   * explicite, la fonction est absente de l'écran, et non pas grisée.
+   */
+  aiPhotoConsent: boolean;
   revision: number;
   syncStatus: SyncStatus;
   serverRevision?: number;
@@ -204,12 +210,18 @@ export const boundedInteger = (value: unknown, min: number, max: number): number
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
 
 /** Valeurs neutres des champs de fiche J5.3 pour une observation créée sans eux (import historique). */
-export function observationFieldDefaults(): Pick<BotanicalObservation, 'formNumber' | 'harvestPlaces' | 'harvestVillage' | 'harvestSeason' | 'harvestMonth'> {
-  return { formNumber: '', harvestPlaces: [], harvestVillage: '', harvestSeason: 'unknown', harvestMonth: null };
+export function observationFieldDefaults(): Pick<BotanicalObservation, 'formNumber' | 'harvestPlaces' | 'harvestVillage' | 'harvestSeason' | 'harvestMonth' | 'aiPhotoConsent'> {
+  return { formNumber: '', harvestPlaces: [], harvestVillage: '', harvestSeason: 'unknown', harvestMonth: null, aiPhotoConsent: false };
 }
 
-/** Champs J5.3 par entité; SQLite les range dans une colonne JSON `fiche_details` (schéma v6). */
-export const OBSERVATION_FICHE_KEYS = ['formNumber', 'harvestPlaces', 'harvestVillage', 'harvestSeason', 'harvestMonth'] as const;
+/**
+ * Champs J5.3 par entité; SQLite les range dans une colonne JSON `fiche_details` (schéma v6).
+ *
+ * `aiPhotoConsent` (J11) y est ajouté plutôt que dans une colonne : la colonne JSON existe déjà, et une migration
+ * de schéma sur les téléphones déjà en service se paie en risque pour un booléen. Les enregistrements antérieurs
+ * n'ont pas la clé, et `normalizeObservationAggregate` la lit alors comme fausse — ce qui est la bonne réponse.
+ */
+export const OBSERVATION_FICHE_KEYS = ['formNumber', 'harvestPlaces', 'harvestVillage', 'harvestSeason', 'harvestMonth', 'aiPhotoConsent'] as const;
 export const SOURCE_FICHE_KEYS = ['informantProfile', 'informantSex', 'informantAgeYears', 'informantAgeGroup', 'pregnancyAdvice', 'pregnancyAdvicePlants', 'childAdvice', 'childAdvicePlants'] as const;
 export const USE_FICHE_KEYS = ['mixtureStatus', 'mixturePlants', 'mixtureSubstances', 'mixtureFrequency'] as const;
 export const EVENT_FICHE_KEYS = ['bodySystems', 'onsetCategory', 'doseAtEvent', 'doseComparison', 'intakesBeforeEvent', 'treatmentDurationDays',
@@ -329,6 +341,8 @@ export function normalizeObservationAggregate(raw: BotanicalObservation): Botani
     formNumber: text(raw.formNumber, MAX_FORM_NUMBER_LENGTH).trim(), harvestPlaces: allowedValues(HARVEST_PLACE_OPTIONS, raw.harvestPlaces),
     harvestVillage: text(raw.harvestVillage, 200), harvestSeason: allowedValue(HARVEST_SEASON_OPTIONS, raw.harvestSeason, 'unknown'),
     harvestMonth: boundedInteger(raw.harvestMonth, 1, 12),
+    // J11 : tout ce qui n'est pas un accord explicite est une absence d'accord. `=== true` et rien d'autre.
+    aiPhotoConsent: raw.aiPhotoConsent === true,
     uses: (raw.uses ?? []).map((item) => normalizeUse({ ...item, observationId: raw.id })),
     sources: (raw.sources ?? []).map((item) => normalizeSource({ ...item, observationId: raw.id })),
     adverseEvents: (Array.isArray(raw.adverseEvents) ? raw.adverseEvents : []).slice(0, MAX_ADVERSE_EVENTS)

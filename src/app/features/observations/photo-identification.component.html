@@ -1,0 +1,81 @@
+@if (consent()) {
+  <section class="photo-identification">
+    <h3>Identification assistée</h3>
+    <!-- Point 9 : l'avertissement vient du serveur et accompagne la fonction, pas seulement la réponse. -->
+    <p class="caution">{{ overview()?.warning || 'Une proposition de machine ne remplace ni une clé botanique, ni un herbier, ni l’avis d’un botaniste.' }}</p>
+
+    @if (analysable().length > 1) {
+      <div class="photo-choice" role="group" aria-label="Photographie à analyser">
+        @for (item of analysable(); track item.id) {
+          <button type="button" [class.chosen]="item.id === selected()" (click)="selected.set(item.id)">{{ views[item.type] || item.type }}</button>
+        }
+      </div>
+    }
+
+    @if (overview(); as state) {
+      <p class="quota"><small [class.caution]="state.quota.daily >= state.quota.maxDailyPerUser">{{ quotaLabel() }}</small></p>
+      <p class="hint">Modèle interrogé : {{ state.provider }} · {{ state.model }}. Au plus {{ state.maxCandidates }} pistes par photographie.</p>
+      <!-- Point 6 : une responsabilité, pas une garantie — et elle est portée par celui qui envoie. -->
+      <label class="confirm">
+        <input type="checkbox" [checked]="confirmedNoPerson()" (change)="confirmedNoPerson.set($any($event.target).checked)" />
+        <span>Je confirme qu’aucune personne n’apparaît sur la ou les photographies que j’envoie.</span>
+      </label>
+      <!-- Lancement ou empêchement, jamais les deux — et ni l'un ni l'autre tant que l'état n'est pas connu. -->
+      @if (blocker(); as reason) {
+        <p class="hint">{{ reason }}</p>
+      } @else {
+        <ion-button type="button" size="small" [disabled]="busy()" (click)="start()">
+          @if (busy()) { <ion-spinner /> } @else { Demander une analyse }
+        </ion-button>
+      }
+      <ion-button type="button" size="small" fill="clear" [disabled]="busy()" (click)="load()">Recharger l’état</ion-button>
+    } @else if (busy()) {
+      <p class="hint">Lecture de l’état…</p>
+    }
+
+    @if (error()) { <p class="error">{{ error() }}</p> }
+    @if (message()) { <p class="hint">{{ message() }}</p> }
+
+    @for (run of runs(); track run.id) {
+      <article class="run">
+        <header>
+          <strong>{{ statuses[run.status] }}</strong>
+          <small>{{ run.createdAt | date:'short' }}</small>
+        </header>
+        @if (run.status === 'completed') {
+          <p class="level">{{ levels[run.level] }}</p>
+          @if (run.note) { <p>{{ run.note }}</p> }
+          @if (run.candidates.length) {
+            <ol class="candidates">
+              @for (candidate of run.candidates; track candidate.name) {
+                <li>
+                  <strong>{{ candidate.name }}</strong>
+                  <p><span class="field">Ce que montre la photo :</span> {{ candidate.supports }}</p>
+                  @if (candidate.contradicts) {
+                    <p><span class="field">Ce qui manque ou contredit :</span> {{ candidate.contradicts }}</p>
+                  }
+                </li>
+              }
+            </ol>
+            <p class="hint">Aucune de ces pistes n’est une identification. Pour en retenir une, créez une proposition
+              d’identification : un réviseur tranchera, et une espèce absente du catalogue devra d’abord y être inscrite.</p>
+          } @else {
+            <p class="hint">Aucune piste retenue sur cette photographie.</p>
+          }
+          @if (run.discardedCount) {
+            <p class="hint">{{ run.discardedCount }} proposition(s) écartée(s) par le serveur : chiffre de confiance, doublon ou nom sans appui.</p>
+          }
+          <p class="hint">
+            {{ run.model }}{{ run.modelVersion ? ' · ' + run.modelVersion : '' }} ·
+            {{ run.sentBytes / 1024 | number:'1.0-0' }} Ko envoyés
+            @if (run.removedMetadata.length) { · métadonnées retirées : {{ run.removedMetadata.join(', ') }} }
+          </p>
+        } @else if (run.status === 'failed') {
+          <p class="error">{{ run.safeMessage }}</p>
+        } @else {
+          <p class="hint">La réponse n’est pas encore arrivée.</p>
+        }
+      </article>
+    }
+  </section>
+}

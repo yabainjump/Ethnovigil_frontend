@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, inject, type OnDestroy, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, ToastController } from '@ionic/angular';
+import { AlertController, IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, ToastController } from '@ionic/angular';
 import {
   AGE_UNIT_OPTIONS, BODY_SYSTEM_OPTIONS, CONCOMITANT_STATUS_OPTIONS, CONCOMITANT_TYPE_OPTIONS, CONSEQUENCE_OPTIONS, CONTINUATION_OPTIONS,
   DOSE_COMPARISON_OPTIONS, DOSE_STATUS_OPTIONS, EVOLUTION_OPTIONS, HARVEST_PLACE_OPTIONS, HARVEST_SEASON_OPTIONS, INFORMANT_PROFILE_OPTIONS,
@@ -25,11 +25,12 @@ import { PhotoStorageService } from '../../core/services/photo-storage.service';
 import { SurveyStoreService } from '../../core/services/survey-store.service';
 import { ChoiceChipsComponent } from '../../shared/components/choice-chips/choice-chips.component';
 import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
+import { PhotoIdentificationComponent } from './photo-identification.component';
 
 export const OBSERVATION_STEPS = ['Identification', 'Description', 'Usages', 'Manifestations', 'Photos', 'Localisation', 'Sources'] as const;
 const STEP = { identification: 0, description: 1, uses: 2, adverseEvents: 3, photos: 4, location: 5, sources: 6 } as const;
 
-@Component({ selector: 'app-observation-form', templateUrl: './observation-form.page.html', styleUrl: './observation-form.page.scss', imports: [ReactiveFormsModule, DecimalPipe, FieldLabelComponent, ChoiceChipsComponent, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonInput, IonTextarea, IonItem, IonLabel, IonSelect, IonSelectOption, IonButton, IonSpinner, IonModal] })
+@Component({ selector: 'app-observation-form', templateUrl: './observation-form.page.html', styleUrl: './observation-form.page.scss', imports: [ReactiveFormsModule, DecimalPipe, FieldLabelComponent, ChoiceChipsComponent, PhotoIdentificationComponent, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonInput, IonTextarea, IonItem, IonLabel, IonCheckbox, IonSelect, IonSelectOption, IonButton, IonSpinner, IonModal] })
 export class ObservationFormPage implements OnDestroy {
   private readonly route = inject(ActivatedRoute); private readonly router = inject(Router); private readonly store = inject(SurveyStoreService); private readonly geo = inject(ObservationGeolocationService); private readonly photos = inject(PhotoStorageService); private readonly toast = inject(ToastController); private readonly alerts = inject(AlertController);
   readonly steps = OBSERVATION_STEPS; readonly STEP = STEP;
@@ -58,6 +59,8 @@ export class ObservationFormPage implements OnDestroy {
     formNumber: text(false, MAX_FORM_NUMBER_LENGTH), harvestPlaces: list(), harvestVillage: text(false, 200), harvestSeason: text(false, 16, 'unknown'), harvestMonth: text(false, 2),
     lifeForm: text(false, 20, 'unknown'), generalDescription: text(false, 2000), leavesDescription: text(false, 1500), flowersDescription: text(false, 1500), fruitsDescription: text(false, 1500), barkOrStemDescription: text(false, 1500), rootsDescription: text(false, 1500), observedHabitat: text(false, 1000), plantCondition: text(false, 500), additionalNotes: text(false, 2500),
     latitude: new FormControl<number | null>(null, [Validators.min(-90), Validators.max(90)]), longitude: new FormControl<number | null>(null, [Validators.min(-180), Validators.max(180)]), accuracy: new FormControl<number | null>(null, [Validators.min(0)]), altitude: new FormControl<number | null>(null), locationNotes: text(false, 500),
+    // J11 (ADR-0035), point 14 : l'accord du répondant pour l'envoi d'une photographie, observation par observation.
+    aiPhotoConsent: new FormControl<boolean>(false, { nonNullable: true }),
     uses: new FormArray<FormGroup>([]), adverseEvents: new FormArray<FormGroup>([]), sources: new FormArray<FormGroup>([]),
   });
   constructor() { this.form.controls.formNumber.valueChanges.subscribe(() => this.duplicateFormNumber.set(false)); }
@@ -188,6 +191,8 @@ export class ObservationFormPage implements OnDestroy {
       plantOrigins: allowedValues(PLANT_ORIGIN_OPTIONS, value.plantOrigins),
       formNumber: value.formNumber.trim(), harvestPlaces: allowedValues(HARVEST_PLACE_OPTIONS, value.harvestPlaces), harvestVillage: value.harvestVillage.trim(),
       harvestSeason: allowedValue(HARVEST_SEASON_OPTIONS, value.harvestSeason, 'unknown'), harvestMonth: boundedInteger(Number(value.harvestMonth || NaN), 1, 12),
+      // J11 (ADR-0035), point 14 : coché ou non coché, jamais déduit d'autre chose.
+      aiPhotoConsent: value.aiPhotoConsent === true,
       uses: value.uses.map((use) => useInput(use)),
       // Le terme du répondant est conservé tel quel; seuls les espaces de bord sont retirés.
       adverseEvents: value.adverseEvents.map((event) => adverseEventInput(event)),
