@@ -20,6 +20,18 @@ export interface ToxicitySubmission {
   createdAt: string; importedAt: string | null; analysisStatus: string | null; analysisError: string | null;
   mine: boolean; canCancel: boolean;
 }
+/**
+ * Molécule d'un lot et l'état de SON fichier (amendement de l'ADR-0027 du 22 décembre 2026 : un fichier par
+ * molécule, l'export de ProTox ne nommant pas la sienne).
+ */
+export interface ToxicityMoleculeFile {
+  id: string; name: string; inchikey: string; smiles: string;
+  sourceFileName: string; sourceSha256: string | null; sourceBytes: number | null;
+  depositedAt: string | null; importedAt: string | null;
+  analysisStatus: string | null; analysisError: string | null; predictionCount: number;
+}
+export interface ToxicityMoleculeFiles { submissionId: string; tool: ToxicityTool; molecules: ToxicityMoleculeFile[] }
+
 export interface ToxicityOverview {
   species: { id: string; scientificName: string; validationStatus: string };
   notice: string;

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
-import type { ToxicityOverview, ToxicityTool } from '../models/toxicity.model';
+import type { ToxicityMoleculeFiles, ToxicityOverview, ToxicityTool } from '../models/toxicity.model';
 import { ApiConfigService } from './api-config.service';
 import { AuthSessionService } from './auth-session.service';
 import { DataExportService } from './data-export.service';
@@ -26,7 +26,7 @@ export class ToxicityService {
     return firstValueFrom(this.http.get<ToxicityOverview>(`${this.base}/species/${speciesId}`, { headers: this.headers }).pipe(timeout(20000)));
   }
 
-  create(input: { speciesId: string; tool: ToxicityTool; toolVersion: string; predictedOn?: string; note?: string }) {
+  create(input: { speciesId: string; tool: ToxicityTool; toolVersion: string; predictedOn?: string; note?: string; metaboliteIds?: string[] }) {
     return firstValueFrom(this.http.post<{ id: string; status: string; moleculeCount: number }>(`${this.base}/submissions`, input,
       { headers: this.headers }).pipe(timeout(20000)));
   }
@@ -39,6 +39,24 @@ export class ToxicityService {
   }
 
   async uploadResults(submissionId: string, file: File) {
+    return this.putResults(`${this.base}/submissions/${submissionId}/results`, file);
+  }
+
+  /** État du lot molécule par molécule (ADR-0027 amendé le 22 décembre 2026). */
+  moleculeFiles(submissionId: string) {
+    return firstValueFrom(this.http.get<ToxicityMoleculeFiles>(`${this.base}/submissions/${submissionId}/molecule-files`,
+      { headers: this.headers }).pipe(timeout(20000)));
+  }
+
+  /**
+   * Dépose le fichier d'UNE molécule du lot. L'interface web de ProTox n'accepte qu'une molécule à la fois et son
+   * export ne la nomme pas : la molécule est désignée ici, par l'adresse.
+   */
+  async uploadMoleculeResults(submissionId: string, metaboliteId: string, file: File) {
+    return this.putResults(`${this.base}/submissions/${submissionId}/molecules/${metaboliteId}/results`, file);
+  }
+
+  private async putResults(url: string, file: File) {
     if (!file.size) throw new Error('empty_file');
     if (file.size > MAX_RESULTS_BYTES) throw new Error('file_too_large');
     const buffer = await file.arrayBuffer();
@@ -46,8 +64,7 @@ export class ToxicityService {
     const sha256 = await digest(buffer);
     if (sha256) params = params.set('sha256', sha256);
     return firstValueFrom(this.http.put<{ id: string; analysisId: string; status: string; sha256: string; bytes: number }>(
-      `${this.base}/submissions/${submissionId}/results`, buffer,
-      { headers: this.headers.set('Content-Type', 'text/csv'), params }).pipe(timeout(60000)));
+      url, buffer, { headers: this.headers.set('Content-Type', 'text/csv'), params }).pipe(timeout(60000)));
   }
 
   cancel(submissionId: string) {

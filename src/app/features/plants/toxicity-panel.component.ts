@@ -7,7 +7,7 @@ import { addIcons } from 'ionicons';
 import { flaskOutline, warningOutline } from 'ionicons/icons';
 import {
   CATEGORY_LABELS, CATEGORY_ORDER, SUBMISSION_STATUS_LABELS, TOOL_LABELS, type MoleculeToxicity, type PredictionCategory,
-  type ToxicityOverview, type ToxicityPrediction, type ToxicitySubmission, type ToxicityTool,
+  type ToxicityMoleculeFile, type ToxicityOverview, type ToxicityPrediction, type ToxicitySubmission, type ToxicityTool,
 } from '../../core/models/toxicity.model';
 import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
 import { ToxicityService } from '../../core/services/toxicity.service';
@@ -51,8 +51,15 @@ export class ToxicityPanelComponent {
 
   readonly accepted = computed(() => this.overview()?.accepted ?? []);
   readonly pending = computed(() => this.overview()?.pending ?? []);
+  /**
+   * Le lot qui attend encore des fichiers. Depuis l'amendement de l'ADR-0027, « à valider » en fait partie : un lot
+   * dont une molécule est lue accepte toujours les fichiers des autres.
+   */
   readonly openSubmission = computed<ToxicitySubmission | null>(() =>
-    this.overview()?.submissions.find((item) => ['awaiting_results', 'importing', 'failed'].includes(item.status)) ?? null);
+    this.overview()?.submissions.find((item) => ['awaiting_results', 'importing', 'awaiting_validation', 'failed'].includes(item.status)) ?? null);
+  /** Molécules du lot ouvert, chacune avec l'état de son propre fichier. */
+  readonly moleculeFiles = signal<ToxicityMoleculeFile[]>([]);
+  readonly depositedCount = computed(() => this.moleculeFiles().filter((molecule) => molecule.importedAt).length);
   readonly history = computed(() => (this.overview()?.submissions ?? []).filter((item) => item.id !== this.openSubmission()?.id).slice(0, 8));
   readonly pendingIds = computed(() => this.pending().filter((molecule) => this.selection().has(molecule.metaboliteId))
     .flatMap((molecule) => molecule.predictions.map((prediction) => prediction.id)));
@@ -71,11 +78,21 @@ export class ToxicityPanelComponent {
       this.offline.set(false);
       const keep = new Set(overview.pending.map((molecule) => molecule.metaboliteId));
       this.selection.update((current) => new Set([...current].filter((id) => keep.has(id))));
+      await this.loadMoleculeFiles();
       if (overview.submissions.some((item) => item.status === 'importing')) this.timer = setTimeout(() => void this.load(speciesId), POLL_MS);
     } catch {
       this.overview.set(null);
+      this.moleculeFiles.set([]);
       this.offline.set(true);
     }
+  }
+
+  /** L'état des fichiers du lot ouvert. Un échec reste muet : la rubrique reste lisible sans ce détail. */
+  private async loadMoleculeFiles(): Promise<void> {
+    const submission = this.openSubmission();
+    if (!submission) { this.moleculeFiles.set([]); return; }
+    try { this.moleculeFiles.set((await this.service.moleculeFiles(submission.id)).molecules); }
+    catch { this.moleculeFiles.set([]); }
   }
 
   async createSubmission(): Promise<void> {
@@ -104,6 +121,27 @@ export class ToxicityPanelComponent {
       await this.service.uploadResults(submission.id, file);
       this.message.set('Fichier déposé. Le serveur de calcul le lit, puis les prédictions passent en revue.');
     });
+  }
+
+  /** Dépose le fichier d'une molécule du lot : c'est ici, et non dans le fichier, que la molécule est désignée. */
+  async uploadForMolecule(submission: ToxicitySubmission, molecule: ToxicityMoleculeFile, input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    await this.run(async () => {
+      await this.service.uploadMoleculeResults(submission.id, molecule.id, file);
+      this.message.set(`Fichier déposé pour ${molecule.name}. Le serveur de calcul le lit, puis ses prédictions passent en revue.`);
+    });
+  }
+
+  /** Le SMILES à coller dans l'outil. Sans presse-papiers, il reste lisible et sélectionnable à l'écran. */
+  async copySmiles(molecule: ToxicityMoleculeFile): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(molecule.smiles);
+      this.message.set(`Structure de ${molecule.name} copiée : collez-la dans l’outil.`);
+    } catch {
+      this.error.set('Copie impossible dans ce navigateur : sélectionnez la structure affichée à la main.');
+    }
   }
 
   async cancel(submission: ToxicitySubmission): Promise<void> {

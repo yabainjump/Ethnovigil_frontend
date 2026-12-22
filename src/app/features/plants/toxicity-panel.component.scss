@@ -23,6 +23,27 @@
 .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .upload span { padding: 10px 14px; border: 1px solid var(--ion-color-primary); border-radius: 11px; color: var(--ion-color-primary); font-size: .8rem; font-weight: 800; cursor: pointer; }
 .upload input:focus-visible + span { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+
+/* J8, ADR-0027 amendé : une ligne par molécule, chacune avec sa structure et son propre dépôt. */
+.progress-line { margin: 12px 0 4px; color: var(--ion-color-forest); font-size: .86rem; font-weight: 700; }
+.molecule-files { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.molecule-files li { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--app-border); border-radius: 12px; background: #fff; }
+.molecule-files li.done { border-left: 3px solid var(--ion-color-primary); }
+.molecule-files .who { display: grid; gap: 3px; min-width: 0; }
+.molecule-files .who strong { font-size: .9rem; overflow-wrap: anywhere; }
+/* La structure est longue : elle se coupe plutôt que de pousser la carte hors de l'écran. */
+.molecule-files .smiles { font-family: ui-monospace, 'Courier New', monospace; font-size: .72rem; color: var(--ion-color-medium); overflow-wrap: anywhere; }
+.molecule-files .state small { font-size: .8rem; }
+.molecule-files .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.molecule-files .acts ion-button { min-height: 44px; margin: 0; }
+.molecule-files .upload { margin-top: 0; }
+.whole-batch { margin-top: 12px; }
+.whole-batch summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ion-color-primary); font-weight: 700; font-size: .82rem; }
+@media (min-width: 720px) {
+  .molecule-files li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .molecule-files .acts { grid-column: 2; justify-content: flex-end; }
+  .molecule-files .state { grid-column: 1; }
+}
 .new-batch, .history { margin: 12px 0; }
 .new-batch summary, .history summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ion-color-primary); font-weight: 750; }
 .history p { margin: 6px 0; font-size: .84rem; overflow-wrap: anywhere; }

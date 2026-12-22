@@ -21,14 +21,51 @@
         </header>
         @if (submission.analysisError) { <p class="caution">{{ submission.analysisError }}</p> }
         <ol class="steps">
-          <li>Téléchargez la liste des molécules acceptées.
-            <ion-button size="small" fill="outline" [disabled]="busy()" (click)="downloadMolecules(submission)">Télécharger la liste</ion-button>
+          <li>Pour chaque molécule ci-dessous, copiez sa structure et soumettez-la à
+            {{ submission.tool === 'protox3' ? 'ProTox 3.0' : 'votre outil' }}.
+            @if (submission.tool === 'protox3') { <small class="muted">Son formulaire n’accepte qu’une molécule à la fois.</small> }
+            <ion-button size="small" fill="clear" [disabled]="busy()" (click)="downloadMolecules(submission)">Télécharger toute la liste</ion-button>
           </li>
-          <li>Soumettez-la à {{ submission.tool === 'protox3' ? 'ProTox 3.0' : 'votre outil' }}, puis enregistrez son fichier de résultats.</li>
-          <li>Déposez ce fichier ici. Le serveur de calcul le lit, sans rien recalculer.
-            <label class="upload"><input type="file" accept=".csv,.txt,.tsv,text/csv" [disabled]="busy()" (change)="upload(submission, $any($event.target))" /><span>Choisir le fichier de résultats</span></label>
+          <li>Téléchargez le fichier de résultats en <strong>CSV</strong>, pas en Excel.</li>
+          <li>Déposez-le <strong>sur la ligne de sa molécule</strong>. Le serveur de calcul le lit, sans rien recalculer.
+            <small class="muted">Le fichier de l’outil ne nomme pas sa molécule : c’est ce dépôt qui l’indique. Un fichier qui en nommerait une autre est refusé, jamais attribué.</small>
           </li>
         </ol>
+
+        <p class="progress-line">{{ depositedCount() }} molécule(s) lue(s) sur {{ moleculeFiles().length || submission.moleculeCount }}.</p>
+        <ul class="molecule-files">
+          @for (molecule of moleculeFiles(); track molecule.id) {
+            <li [class.done]="molecule.importedAt">
+              <div class="who">
+                <strong>{{ molecule.name }}</strong>
+                <code class="smiles">{{ molecule.smiles }}</code>
+              </div>
+              <div class="state">
+                @if (molecule.analysisError) {
+                  <small class="caution">{{ molecule.analysisError }}</small>
+                } @else if (molecule.importedAt) {
+                  <small>{{ molecule.predictionCount }} prédiction(s) lue(s) · {{ molecule.sourceFileName }}</small>
+                } @else if (molecule.depositedAt) {
+                  <small>Lecture en cours…</small>
+                } @else {
+                  <small class="muted">Aucun fichier déposé</small>
+                }
+              </div>
+              <div class="acts">
+                <ion-button size="small" fill="clear" [disabled]="busy()" (click)="copySmiles(molecule)">Copier la structure</ion-button>
+                <label class="upload"><input type="file" accept=".csv,.txt,.tsv,text/csv" [disabled]="busy()" (change)="uploadForMolecule(submission, molecule, $any($event.target))" /><span>{{ molecule.importedAt ? 'Remplacer le fichier' : 'Déposer le fichier' }}</span></label>
+              </div>
+            </li>
+          } @empty {
+            <li class="muted">Les molécules de ce lot n’ont pas pu être chargées. Rechargez la fiche.</li>
+          }
+        </ul>
+
+        <details class="whole-batch">
+          <summary>Déposer un seul fichier pour tout le lot</summary>
+          <p class="muted">Réservé à un fichier qui <strong>nomme chaque molécule</strong> dans une colonne, comme celui d’un script d’interrogation. L’export de l’interface web de ProTox n’en fait pas partie.</p>
+          <label class="upload"><input type="file" accept=".csv,.txt,.tsv,text/csv" [disabled]="busy()" (change)="upload(submission, $any($event.target))" /><span>Choisir un fichier de lot</span></label>
+        </details>
         @if (submission.canCancel) { <ion-button size="small" fill="clear" color="danger" [disabled]="busy()" (click)="cancel(submission)">Annuler ce lot</ion-button> }
       </article>
     } @else {
