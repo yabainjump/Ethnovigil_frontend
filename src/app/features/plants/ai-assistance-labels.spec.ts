@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AiExtractionRun, AiProposedAssertion } from '../../core/models/ai-extraction.model';
 import type { AiSynthesisRun } from '../../core/models/ai-synthesis.model';
-import { assistanceErrorMessage, coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
+import {
+  DECISION_NOTE_REQUIRED, assistanceErrorMessage, coverageNote, decisionNote, extractionNote, modelNote, synthesisBlocker, synthesisNote,
+} from './ai-assistance-labels';
 
 /**
  * Aide documentaire (ADR-0034). Ce que ces tests gardent : une affirmation écrite par un modèle ne se confond
@@ -154,12 +156,19 @@ describe('message d’un refus de l’aide documentaire', () => {
     expect(assistanceErrorMessage({ status: 409 })).toContain('plante ou cette référence');
   });
 
-  it('garde les refus déjà traités, et le motif de décision manquant', () => {
+  it('garde les refus déjà traités', () => {
     expect(assistanceErrorMessage({ status: 403 })).toContain('réservée aux réviseurs');
     expect(assistanceErrorMessage({ status: 409 })).toContain('déjà en cours');
     expect(assistanceErrorMessage({ status: 503 })).toContain('n’est pas configurée');
     expect(assistanceErrorMessage({ status: 400 })).toContain('Saisie refusée');
-    expect(assistanceErrorMessage(new Error('note'))).toContain('motif de décision');
+  });
+
+  it('n’accepte un motif de décision qu’à partir de trois caractères, espaces retirés', () => {
+    expect(decisionNote('')).toBeNull();
+    expect(decisionNote('   ')).toBeNull();
+    expect(decisionNote(' ok ')).toBeNull();
+    expect(decisionNote('  Lu.  ')).toBe('Lu.');
+    expect(DECISION_NOTE_REQUIRED).toContain('3 caractères');
   });
 
   it('retombe sur la connexion pour ce qu’il ne sait pas nommer', () => {

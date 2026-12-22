@@ -1,7 +1,8 @@
 <section class="detail-card literature-editor">
   <h2>Base bibliographique</h2>
   <p class="muted">Une affirmation documentaire décrit ce qu’une référence rapporte sur cette espèce. Elle exige au moins une référence acceptée et n’est utilisée qu’après validation. Pour un effet indésirable ou une toxicité, choisissez le terme du dictionnaire : c’est ce qui permet la comparaison avec le terrain.</p>
-  <app-field-label label="Motif de décision (pour accepter ou rejeter)"><ion-input [formControl]="reviewNote" fill="outline" maxlength="1000" /></app-field-label>
+  <app-field-label label="Motif de décision (obligatoire pour accepter ou rejeter)"><ion-input #noteField [formControl]="reviewNote" fill="outline" maxlength="1000" /></app-field-label>
+  @if (noteError()) { <p class="error note-error" role="alert">{{ noteError() }}</p> }
 
   <h3>Références à examiner</h3>
   @for (source of pendingSources(); track text(source, 'id')) {

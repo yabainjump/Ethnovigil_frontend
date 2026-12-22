@@ -77,8 +77,17 @@ export function synthesisBlocker(available: boolean, acceptedAssertions: number,
  * référence, soit d'une synthèse déjà en cours pour la plante. Le statut est lu par typage structurel, pour que ces
  * messages se testent sans monter la couche HTTP d'Angular.
  */
+/** Longueur minimale du motif de toute décision de revue de la base bibliographique (`ReviewCatalogItemDto`). */
+export const MIN_DECISION_NOTE = 3;
+export const DECISION_NOTE_REQUIRED = 'Indiquez un motif de décision (3 caractères au moins) : rien n’est envoyé sans lui.';
+
+/** Le motif nettoyé s'il suffit, sinon `null` : l'écran ne doit alors rien envoyer. */
+export function decisionNote(value: string): string | null {
+  const note = value.trim();
+  return note.length >= MIN_DECISION_NOTE ? note : null;
+}
+
 export function assistanceErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message === 'note') return 'Indiquez un motif de décision (3 caractères au moins).';
   const failure = (error ?? {}) as { status?: unknown; error?: { message?: unknown } };
   switch (typeof failure.status === 'number' ? failure.status : 0) {
     case 403: return 'Action réservée aux réviseurs et à l’administrateur.';

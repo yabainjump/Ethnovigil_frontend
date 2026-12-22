@@ -1,5 +1,6 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular';
 import type { AiExtractionOverview, AiProposedAssertion } from '../../core/models/ai-extraction.model';
@@ -7,7 +8,9 @@ import { SYNTHESIS_SECTION_TITLES, type AiSynthesisOverview, type AiSynthesisRun
 import type { BotanicalSpeciesDetail } from '../../core/models/science.model';
 import { AiExtractionService } from '../../core/services/ai-extraction.service';
 import { AiSynthesisService } from '../../core/services/ai-synthesis.service';
-import { assistanceErrorMessage, coverageNote, extractionNote, modelNote, synthesisBlocker, synthesisNote } from './ai-assistance-labels';
+import {
+  DECISION_NOTE_REQUIRED, assistanceErrorMessage, coverageNote, decisionNote, extractionNote, modelNote, synthesisBlocker, synthesisNote,
+} from './ai-assistance-labels';
 import { LiteratureService } from '../../core/services/literature.service';
 import { TermDictionaryService } from '../../core/services/term-dictionary.service';
 import { FieldLabelComponent } from '../../shared/components/field-label/field-label.component';
@@ -46,6 +49,12 @@ export class LiteratureEditorComponent {
   readonly error = signal('');
   readonly message = signal('');
   readonly reviewNote = new FormControl('', { nonNullable: true });
+  /**
+   * Refus d'une décision faute de motif, affiché sous le champ et non en bas de carte : loin du bouton, hors de
+   * l'écran, il faisait passer le clic pour sans effet (constat du guide vidéo, 13 décembre 2026).
+   */
+  readonly noteError = signal('');
+  private readonly noteField = viewChild('noteField', { read: ElementRef });
   /** Droits sous lesquels le réviseur conserve le résumé qu'il recopie (ADR-0034). */
   readonly abstractRights = new FormControl('', { nonNullable: true });
   readonly form = new FormGroup({
@@ -75,6 +84,8 @@ export class LiteratureEditorComponent {
   constructor() {
     // L'aperçu suit la plante affichée. Un échec reste muet : l'aide est un confort, pas une condition.
     effect(() => { const id = this.plant().id; void this.loadAssistance(id); void this.loadSynthesis(id); });
+    // Le refus s'efface dès que le motif suffit, pas à la première frappe : deux lettres ne lèvent pas l'obstacle.
+    this.reviewNote.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => { if (decisionNote(value)) this.noteError.set(''); });
   }
 
   text(row: Record<string, unknown>, key: string): string { return String(row[key] ?? ''); }
@@ -103,7 +114,9 @@ export class LiteratureEditorComponent {
 
   /** La décision qui fait — ou non — entrer la synthèse dans les prochains rapports. */
   async decideSynthesis(id: string, decision: 'accepted' | 'rejected'): Promise<void> {
-    await this.run(() => this.synthesisApi.review(id, decision, this.note()),
+    const note = this.requireNote();
+    if (!note) return;
+    await this.run(() => this.synthesisApi.review(id, decision, note),
       decision === 'accepted'
         ? 'Synthèse acceptée : le prochain rapport produit la contiendra, figée telle quelle.'
         : 'Synthèse rejetée : aucun rapport ne la reprendra.');
@@ -147,10 +160,14 @@ export class LiteratureEditorComponent {
   }
 
   async reviewSource(id: string, status: 'accepted' | 'rejected'): Promise<void> {
-    await this.run(() => this.literature.reviewSource(id, status, this.note()), status === 'accepted' ? 'Référence acceptée.' : 'Référence rejetée.');
+    const note = this.requireNote();
+    if (!note) return;
+    await this.run(() => this.literature.reviewSource(id, status, note), status === 'accepted' ? 'Référence acceptée.' : 'Référence rejetée.');
   }
   async reviewAssertion(id: string, status: 'accepted' | 'rejected'): Promise<void> {
-    await this.run(() => this.literature.reviewAssertion(this.plant().id, id, status, this.note()), status === 'accepted' ? 'Affirmation validée.' : 'Affirmation rejetée.');
+    const note = this.requireNote();
+    if (!note) return;
+    await this.run(() => this.literature.reviewAssertion(this.plant().id, id, status, note), status === 'accepted' ? 'Affirmation validée.' : 'Affirmation rejetée.');
   }
   async addAssertion(): Promise<void> {
     const value = this.form.getRawValue();
@@ -163,11 +180,21 @@ export class LiteratureEditorComponent {
     if (!this.error()) this.form.reset({ category: 'adverse_effect', evidenceNature: 'clinical', sourceIds: [] });
   }
 
-  /** Un motif est exigé par l'API pour toute décision de revue. */
-  private note(): string {
-    const note = this.reviewNote.value.trim();
-    if (note.length < 3) throw new Error('note');
-    return note;
+  /**
+   * Un motif est exigé pour toute décision de revue. Sans lui, rien ne part, et le réviseur est ramené au champ, en tête
+   * de carte, avec le refus écrit dessous. Le champ peut être loin du bouton cliqué : sans ce retour, le refus restait
+   * hors de l'écran. Les messages d'une action précédente sont effacés, pour ne pas laisser croire qu'elle a réussi.
+   */
+  private requireNote(): string | null {
+    const note = decisionNote(this.reviewNote.value);
+    if (note) return note;
+    this.message.set(''); this.error.set('');
+    this.noteError.set(DECISION_NOTE_REQUIRED);
+    // L'hôte `ion-input`, et non son composant : sous jsdom, l'élément n'est pas chargé et n'a ni l'une ni l'autre méthode.
+    const field = this.noteField()?.nativeElement as (HTMLElement & { setFocus?: () => Promise<void> }) | undefined;
+    field?.scrollIntoView?.({ block: 'center' });
+    void field?.setFocus?.();
+    return null;
   }
 
   private async run(work: () => Promise<unknown>, success: string): Promise<void> {
